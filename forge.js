@@ -132,9 +132,33 @@ async function pay(gameId, itemId, amountUSDC) {
   await tx.wait();
 }
 
+// ─── Membership gate (call at the top of every game page) ───────────────────
+// Ensures the player is connected AND a registered ForgeHub member before play.
+// If not, shows a blocker with a link back to the hub to register.
+// Returns true if allowed to play.
+async function requireMember() {
+  if (!userAddress) {
+    try { await connectWallet(); } catch (e) { notify(e.message || String(e), "error"); return false; }
+  }
+  const member = await isRegistered();
+  if (!member) {
+    notify("ForgeHub üyesi değilsin. Önce üye olman gerekiyor.", "error");
+    // Show a blocker overlay if the page provides one, else redirect.
+    const gate = document.getElementById("forge-gate");
+    if (gate) gate.style.display = "flex";
+    else if (window.location.pathname.indexOf("index.html") === -1) {
+      setTimeout(() => { window.location.href = "../index.html"; }, 1800);
+    }
+    return false;
+  }
+  const gate = document.getElementById("forge-gate");
+  if (gate) gate.style.display = "none";
+  return true;
+}
+
 // Expose for games/hub
 window.ForgeHub = {
   USDC_ADDRESS, CONTRACT_ADDRESS, CHAIN_ID, RPC_URL, EXPLORER_URL, MEMBERSHIP_FEE,
-  connectWallet, isRegistered, hasPaid, register, pay, notify, shortAddr,
+  connectWallet, isRegistered, hasPaid, register, pay, notify, shortAddr, requireMember,
   get address() { return userAddress; }
 };

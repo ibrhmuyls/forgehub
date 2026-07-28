@@ -69,7 +69,10 @@
   const statusEl = $("status");
 
   const GAMES = [
-    { id: "forge-clicker", title: "Forge Clicker", emoji: "🔨", desc: "Click the anvil, forge power, upgrade your hammer.", path: "games/forge-clicker.html" }
+    { id: "forge-clicker", title: "Forge Clicker", emoji: "🔨", desc: "Click the anvil, forge power, upgrade your hammer.", path: "games/forge-clicker.html", price: "Upgrade 0.1 USDC" },
+    { id: "tower-archer", title: "Tower Archer", emoji: "🏹", desc: "Defend the tower. Spend USDC to upgrade your bow.", path: "games/tower-archer/index.html", price: "Upgrades 0.01–0.2 USDC" },
+    { id: "derin-sular", title: "Derin Sular", emoji: "🎣", desc: "Cast your line, catch fish, upgrade your gear with USDC.", path: "games/derin-sular.html", price: "Gear 0.1 USDC each" },
+    { id: "star-catcher", title: "Star Catcher", emoji: "⭐", desc: "Catch stars, dodge bombs. On-chain leaderboard.", path: "games/star-catcher.html", price: "Score logged on-chain" }
   ];
 
   connectBtn.onclick = async () => {
@@ -111,7 +114,7 @@
       const a = document.createElement("a");
       a.className = "game";
       a.href = g.path;
-      a.innerHTML = `<div class="thumb">${g.emoji}</div><h3>${g.title}</h3><p>${g.desc}</p>`;
+      a.innerHTML = `<div class="thumb">${g.emoji}</div><h3>${g.title}</h3><p>${g.desc}</p><span class="badge">${g.price}</span>`;
       list.appendChild(a);
     }
   }
