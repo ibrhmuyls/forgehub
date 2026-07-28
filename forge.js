@@ -106,6 +106,28 @@ async function hasPaid(addr, gameId, itemId) {
   return c.hasPaid(addr ?? userAddress, gameId, itemId);
 }
 
+// Player on-chain stats: membership + total USDC spent (from Payment events)
+async function getPlayerStats(addr) {
+  const a = addr ?? userAddress;
+  if (!a) return { member: false, spent: "0", payments: 0 };
+  const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, provider);
+  const member = await c.isMember(a);
+  const filter = c.filters.Payment(a);
+  const logs = await c.queryFilter(filter, 0, "latest");
+  let spentWei = 0n;
+  for (const l of logs) spentWei += (l.args && l.args.amount) ? BigInt(l.args.amount) : 0n;
+  const spent = (Number(spentWei) / 1e6).toFixed(2);
+  return { member, spent, payments: logs.length };
+}
+
+async function getUSDCBalance(addr) {
+  const a = addr ?? userAddress;
+  if (!a) return "0.00";
+  const usdc = new ethers.Contract(USDC_ADDRESS, ERC20_ABI, provider);
+  const bal = await usdc.balanceOf(a);
+  return (Number(bal) / 1e6).toFixed(2);
+}
+
 // ─── Approve-then-act (Tower Archer dersi: receipt beklenir, yarış önlenir) ──
 async function ensureAllowance(amount) {
   const usdc = new ethers.Contract(USDC_ADDRESS, ERC20_ABI, signer);
@@ -159,6 +181,6 @@ async function requireMember() {
 // Expose for games/hub
 window.ForgeHub = {
   USDC_ADDRESS, CONTRACT_ADDRESS, CHAIN_ID, RPC_URL, EXPLORER_URL, MEMBERSHIP_FEE,
-  connectWallet, isRegistered, hasPaid, register, pay, notify, shortAddr, requireMember,
+  connectWallet, isRegistered, hasPaid, register, pay, notify, shortAddr, requireMember, getPlayerStats, getUSDCBalance,
   get address() { return userAddress; }
 };
