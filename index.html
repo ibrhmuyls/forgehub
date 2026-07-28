@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ForgeHub — browser games, on-chain access</title>
+<style>
+  :root { --bg:#0b0f1a; --panel:#131a2b; --line:#243049; --txt:#e2e8f0; --mut:#94a3b8; --acc:#f59e0b; --ok:#22c55e; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); }
+  header { border-bottom:1px solid var(--line); padding:14px 22px; display:flex; align-items:center; justify-content:space-between; }
+  .brand { font-weight:700; letter-spacing:.5px; font-size:18px; }
+  .brand .mark { color:var(--acc); }
+  main { max-width:880px; margin:0 auto; padding:26px 22px 60px; }
+  .row { display:flex; gap:12px; align-items:center; flex-wrap:wrap; }
+  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--panel); color:var(--txt); padding:10px 16px; border-radius:10px; }
+  button:hover { border-color:var(--acc); }
+  button.primary { background:var(--acc); color:#1a1206; border-color:var(--acc); font-weight:600; }
+  button:disabled { opacity:.5; cursor:not-allowed; }
+  .muted { color:var(--mut); }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .games { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:14px; margin-top:14px; }
+  .game { display:block; text-decoration:none; color:inherit; }
+  .game .thumb { font-size:42px; height:96px; display:flex; align-items:center; justify-content:center; background:#0e1424; border-radius:10px; border:1px solid var(--line); }
+  .game h3 { margin:10px 0 4px; font-size:15px; }
+  .game p { margin:0; color:var(--mut); font-size:13px; }
+  .badge { display:inline-block; font-size:11px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); color:var(--mut); }
+  .banner { background:#1e293b; border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-bottom:18px; }
+  footer { border-top:1px solid var(--line); padding:18px 22px; color:var(--mut); font-size:12px; }
+  code { background:#0e1424; padding:1px 6px; border-radius:6px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="mark">⚒</span> ForgeHub</div>
+  <button id="connect">Connect Wallet</button>
+</header>
+
+<main>
+  <div class="banner" id="status">Connect your wallet to begin.</div>
+
+  <section id="registerSection" hidden>
+    <div class="card">
+      <h2 style="margin-top:0">Become a member</h2>
+      <p class="muted">A one-time registration fee of <b>1 USDC</b> (testnet) unlocks every game on ForgeHub. Games may charge their own in-game fees.</p>
+      <button class="primary" id="registerBtn">Register — 1 USDC</button>
+    </div>
+  </section>
+
+  <section id="gamesSection" hidden>
+    <div class="row" style="justify-content:space-between">
+      <h2 style="margin:0">Games</h2>
+      <span class="badge" id="memberBadge">member ✓</span>
+    </div>
+    <div class="games" id="gameList"></div>
+  </section>
+</main>
+
+<footer>
+  ForgeHub is an independent project. Built on Arc Testnet. USDC is a trademark of Circle.
+  Game content is provided by their respective creators. Testnet only — no real funds.
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script src="forge.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const connectBtn = $("connect");
+  const statusEl = $("status");
+
+  const GAMES = [
+    { id: "forge-clicker", title: "Forge Clicker", emoji: "🔨", desc: "Click the anvil, forge power, upgrade your hammer.", path: "games/forge-clicker.html" }
+  ];
+
+  connectBtn.onclick = async () => {
+    try {
+      const addr = await ForgeHub.connectWallet();
+      connectBtn.textContent = ForgeHub.shortAddr(addr);
+      await refresh();
+    } catch (e) { ForgeHub.notify(e.message || String(e), "error"); }
+  };
+
+  $("registerBtn").onclick = async () => {
+    try {
+      $("registerBtn").disabled = true;
+      await ForgeHub.register();
+      ForgeHub.notify("Registered! You now have full access.", "success");
+      await refresh();
+    } catch (e) { ForgeHub.notify(e.message || String(e), "error"); $("registerBtn").disabled = false; }
+  };
+
+  async function refresh() {
+    if (!ForgeHub.address) return;
+    const member = await ForgeHub.isRegistered();
+    if (member) {
+      statusEl.textContent = "Welcome, " + ForgeHub.shortAddr(ForgeHub.address) + ". Pick a game below.";
+      $("registerSection").hidden = true;
+      $("gamesSection").hidden = false;
+      renderGames();
+    } else {
+      statusEl.textContent = "Connected. Register to unlock the games.";
+      $("registerSection").hidden = false;
+      $("gamesSection").hidden = true;
+    }
+  }
+
+  function renderGames() {
+    const list = $("gameList");
+    list.innerHTML = "";
+    for (const g of GAMES) {
+      const a = document.createElement("a");
+      a.className = "game";
+      a.href = g.path;
+      a.innerHTML = `<div class="thumb">${g.emoji}</div><h3>${g.title}</h3><p>${g.desc}</p>`;
+      list.appendChild(a);
+    }
+  }
+</script>
+</body>
+</html>

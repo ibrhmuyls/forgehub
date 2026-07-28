@@ -1,0 +1,12 @@
+[
+  {
+    "id": "forge-clicker",
+    "title": "Forge Clicker",
+    "emoji": "🔨",
+    "description": "Click the anvil, forge power, upgrade your hammer.",
+    "path": "games/forge-clicker.html",
+    "payments": [
+      { "itemId": "hammer-v2", "label": "Upgrade Hammer", "priceUSDC": 0.1 }
+    ]
+  }
+]
