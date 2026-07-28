@@ -102,6 +102,7 @@
     Catch <b>stars</b> — chain catches for <b>combos</b>. Dodge <b>red bombs</b>.
     Grab <b>power-ups</b>: 🛡 shield, ⏱ slow-mo, 🧲 magnet. Speed climbs as you score.</div>
     <button class="btn" id="startBtn">PLAY</button>
+    <button class="btn boost" id="shieldBoostBtn" style="background:#1e293b;border:1px solid #6ad7ff;color:#6ad7ff;">🛡 Shield Boost — 0.1 USDC</button>
     <div class="hint">Tip: hold nothing, just react fast.</div>
   </div>
 
@@ -121,6 +122,7 @@
 </div>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
 <script src="../forge.js"></script>
+<script src="../platform.js"></script>
 <script>
 (function () {
   "use strict";
@@ -582,8 +584,22 @@
     startScreen.classList.add("hidden");
     gameOverScreen.classList.add("hidden");
     muteBtn.classList.add("show");
+    // Apply purchased Shield Boost (from on-chain purchase before start)
+    if (window.__shieldBoost) { shield = 8; window.__shieldBoost = false; }
     lastTime = performance.now();
     requestAnimationFrame(loop);
+  }
+
+  async function buyShieldBoost() {
+    try {
+      if (typeof ForgeHub === "undefined") { alert("Cüzdan yüklenemedi."); return; }
+      const ok = await ForgeHub.requireMember(); if (!ok) return;
+      await ForgeHub.pay("star-catcher", "shield-boost", "0.1");
+      window.__shieldBoost = true;
+      ForgeHub.notify("Shield Boost hazır! Oyunu başlatınca aktif olur.", "success");
+      const b = document.getElementById("shieldBoostBtn");
+      if (b) { b.textContent = "✅ Shield Boost ready"; b.disabled = true; }
+    } catch (e) { ForgeHub.notify("Ödeme başarısız: " + (e.message || e).slice(0, 60), "error"); }
   }
 
   function endGame() {
@@ -619,6 +635,7 @@
     }
     startGame();
   });
+  document.getElementById("shieldBoostBtn").addEventListener("click", buyShieldBoost);
   resize();
 })();
 </script>

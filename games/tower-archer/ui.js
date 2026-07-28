@@ -158,4 +158,9 @@ function setupUpgradeButtons() {
             }
         });
     });
+    const bossBtn = document.getElementById('boss-rush-btn');
+    if (bossBtn) bossBtn.addEventListener('click', () => {
+        if (!window.game) return;
+        window.game.purchaseBossRush();
+    });
 }

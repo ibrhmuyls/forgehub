@@ -91,7 +91,23 @@
   .games .game:nth-child(3){animation-delay:.16s}
   .games .game:nth-child(4){animation-delay:.22s}
 
-  .hint{color:var(--mut);font-size:13px;text-align:center;margin-top:14px;}
+  .features{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;}
+  .feat{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--panel);transition:.2s;}
+  .feat:hover{border-color:var(--acc);transform:translateY(-3px);}
+  .feat .fi{font-size:26px;margin-bottom:8px;}
+  .feat h4{margin:0 0 6px;font-size:15px;}
+  .feat p{margin:0;color:var(--mut);font-size:13px;}
+
+  .feed{border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden;min-height:60px;}
+  .feed-empty{color:var(--mut);font-size:13px;text-align:center;padding:22px;}
+  .feed-row{display:flex;align-items:center;gap:12px;padding:11px 16px;border-top:1px solid var(--line);font-size:13px;animation:rise .3s;}
+  .feed-row:first-child{border-top:0;}
+  .feed-row .dot{width:7px;height:7px;border-radius:50%;background:var(--ok);box-shadow:0 0 8px var(--ok);}
+  .feed-row .g{font-weight:600;}
+  .feed-row .amt{margin-left:auto;color:var(--acc2);font-family:ui-monospace,monospace;}
+  .feed-row .tx{color:var(--mut);font-size:11px;font-family:ui-monospace,monospace;margin-left:8px;}
+  .feed-row a{color:var(--acc2);text-decoration:none;}
+  .feed-row a:hover{text-decoration:underline;}
   footer{border-top:1px solid var(--line);padding:22px;color:var(--mut);font-size:12px;text-align:center;line-height:1.7;}
   .toast-wrap{position:fixed;top:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:8px;max-width:330px;}
   .toast{background:#1e293b;color:#e2e8f0;padding:11px 15px;border-radius:11px;font:13px/1.4 system-ui;box-shadow:0 6px 20px rgba(0,0,0,.5);border:1px solid var(--line);}
@@ -135,9 +151,21 @@
   </section>
 
   <div class="sec-head">
-    <h2>Games</h2>
-    <span id="gamesHint">Connect to unlock</span>
+    <h2>Why ForgeHub</h2>
+    <span>one wallet, every game</span>
   </div>
+  <div class="features">
+    <div class="feat"><div class="fi">⚡</div><h4>One identity</h4><p>Your wallet is your account. Membership, spends &amp; scores live on-chain.</p></div>
+    <div class="feat"><div class="fi">🎮</div><h4>Real in-game pays</h4><p>Upgrades, boosts &amp; tickets cost testnet USDC — paid straight from your wallet.</p></div>
+    <div class="feat"><div class="fi">🔗</div><h4>On-chain truth</h4><p>Every payment is a real Arc Testnet transaction. Nothing faked, nothing hidden.</p></div>
+    <div class="feat"><div class="fi">🌐</div><h4>Built on Arc</h4><p>USDC-native testnet. Connect, play, and verify on the explorer.</p></div>
+  </div>
+
+  <div class="sec-head">
+    <h2>Live on-chain activity</h2>
+    <span id="feedHint">recent payments</span>
+  </div>
+  <div class="feed" id="feed"><div class="feed-empty">Connect your wallet to see live payments.</div></div>
   <div class="games" id="gameList"></div>
   <p class="hint" id="disconnectHint" hidden>Tap a game to play. Your membership &amp; USDC payments are recorded on-chain.</p>
 </main>
@@ -193,6 +221,7 @@
       $("gamesHint").textContent = "4 games ready";
       $("disconnectHint").hidden = false;
       renderGames();
+      loadFeed();
     } else {
       $("memberBar").hidden = false;
       $("gamesHint").textContent = "Register to unlock";
@@ -220,6 +249,32 @@
         <div class="foot"><span class="price">${g.price}</span><span class="play">Play →</span></div></div>`;
       list.appendChild(a);
     }
+  }
+
+  async function loadFeed(){
+    const feed = $("feed");
+    const GAME_NAMES = Object.fromEntries(GAMES.map(g => [g.id, g.title]));
+    try{
+      const c = new ethers.Contract(ForgeHub.CONTRACT_ADDRESS,
+        ["event Payment(address indexed player, string gameId, string itemId, uint256 amount, uint256 time)"],
+        new ethers.BrowserProvider(window.ethereum));
+      const logs = await c.queryFilter(c.filters.Payment(), 0, "latest");
+      const recent = logs.slice(-8).reverse();
+      if(!recent.length){ feed.innerHTML = '<div class="feed-empty">No payments yet. Be the first to play!</div>'; return; }
+      feed.innerHTML = "";
+      for(const l of recent){
+        const a = l.args; if(!a) continue;
+        const usdc = (Number(BigInt(a.amount)) / 1e6).toFixed(2);
+        const name = GAME_NAMES[a.gameId] || a.gameId;
+        const row = document.createElement("div");
+        row.className = "feed-row";
+        row.innerHTML = `<span class="dot"></span><span class="g">${name}</span>
+          <span>${ForgeHub.shortAddr(a.player)}</span>
+          <span class="amt">${usdc} USDC</span>
+          <span class="tx"><a href="${ForgeHub.EXPLORER_URL}/tx/${l.transactionHash}" target="_blank" rel="noopener">tx ↗</a></span>`;
+        feed.appendChild(row);
+      }
+    }catch(e){ feed.innerHTML = '<div class="feed-empty">Activity feed unavailable right now.</div>'; }
   }
 
   // auto-connect if previously connected

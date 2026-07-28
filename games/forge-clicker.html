@@ -5,33 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>Forge Clicker</title>
 <style>
-  :root { --bg:#0b0f1a; --panel:#131a2b; --line:#243049; --txt:#e2e8f0; --mut:#94a3b8; --acc:#f59e0b; }
+  :root { --bg:#0b0f1a; --panel:#131a2b; --line:#243049; --txt:#e2e8f0; --mut:#94a3b8; --acc:#f59e0b; --acc2:#6ad7ff; }
   * { box-sizing:border-box; }
   body { margin:0; font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); }
-  header { border-bottom:1px solid var(--line); padding:14px 22px; display:flex; justify-content:space-between; align-items:center; }
-  .brand { font-weight:700; } .brand .mark { color:var(--acc); }
-  main { max-width:760px; margin:0 auto; padding:24px 22px 60px; text-align:center; }
-  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--panel); color:var(--txt); padding:10px 16px; border-radius:10px; }
-  button.primary { background:var(--acc); color:#1a1206; border-color:var(--acc); font-weight:600; }
+  main { max-width:760px; margin:0 auto; padding:30px 22px 60px; text-align:center; }
+  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--panel); color:var(--txt); padding:11px 18px; border-radius:11px; font-weight:600; transition:.15s; }
+  button.primary { background:var(--acc); color:#1a1206; border-color:var(--acc); }
   button:disabled { opacity:.5; cursor:not-allowed; }
-  .anvil { font-size:90px; cursor:pointer; user-select:none; margin:18px 0; transition:transform .05s; }
-  .anvil:active { transform:scale(.92); }
-  .stat { font-size:26px; font-weight:700; }
+  .anvil { font-size:96px; cursor:pointer; user-select:none; margin:18px 0; transition:transform .05s; filter:drop-shadow(0 6px 18px rgba(245,158,11,.35)); }
+  .anvil:active { transform:scale(.9) rotate(-4deg); }
+  .stat { font-size:32px; font-weight:800; }
   .muted { color:var(--mut); }
-  .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:18px; margin-top:18px; text-align:left; }
-  a.back { color:var(--acc); text-decoration:none; }
-  footer { border-top:1px solid var(--line); padding:16px 22px; color:var(--mut); font-size:12px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; margin-top:18px; text-align:left; }
+  .upg { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid var(--line); }
+  .upg:first-of-type { border-top:0; }
+  .upg .info b { display:block; } .upg .info span { color:var(--mut); font-size:13px; }
+  footer { border-top:1px solid var(--line); padding:16px 22px; color:var(--mut); font-size:12px; text-align:center; }
 </style>
 </head>
 <body>
-<header>
-  <div class="brand"><span class="mark">⚒</span> Forge Clicker</div>
-  <a class="back" href="../index.html">← ForgeHub</a>
-</header>
-
 <main>
   <div id="gate" class="card" hidden></div>
-
   <div id="play" hidden>
     <div class="muted">Power forged</div>
     <div class="stat" id="power">0</div>
@@ -39,9 +33,16 @@
     <div class="muted">Per click: <span id="perClick">1</span></div>
 
     <div class="card">
-      <h3 style="margin-top:0">Upgrades</h3>
-      <p class="muted">Buy an on-chain upgrade for <b>0.1 USDC</b> (testnet) to double your per-click power.</p>
-      <button class="primary" id="upgradeBtn">Upgrade Hammer — 0.1 USDC</button>
+      <h3 style="margin-top:0">On-chain upgrades</h3>
+      <p class="muted">Each upgrade is a real 0.1 USDC (testnet) payment on Arc. Stack them for more power per click.</p>
+      <div class="upg">
+        <div class="info"><b>⚒ Hammer V2</b><span>Double your per-click power.</span></div>
+        <button class="primary" id="upgradeBtn">0.1 USDC</button>
+      </div>
+      <div class="upg">
+        <div class="info"><b>💎 Power Gem</b><span>+1 per click (stacks with hammer).</span></div>
+        <button class="primary" id="gemBtn">0.1 USDC</button>
+      </div>
       <div id="upgStatus" class="muted" style="margin-top:8px"></div>
     </div>
   </div>
@@ -51,63 +52,53 @@
 
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
 <script src="../forge.js"></script>
+<script src="../platform.js"></script>
 <script>
   const GAME_ID = "forge-clicker";
-  const ITEM_ID = "hammer-v2";
   const $ = (id) => document.getElementById(id);
-  let power = 0;
-  let perClick = 1;
-  let upgraded = false;
+  let power = 0, perClick = 1, hammer = false, gem = false;
 
   async function init() {
-    try {
-      await ForgeHub.connectWallet();
-    } catch (e) { ForgeHub.notify(e.message || String(e), "error"); return; }
-
-    const member = await ForgeHub.isRegistered();
-    if (!member) {
-      $("gate").hidden = false;
-      $("gate").innerHTML = "You are not a ForgeHub member yet. <a class='back' href='../index.html'>Go back and register (1 USDC)</a>.";
-      return;
+    if (window.ethereum) {
+      try { const a = await window.ethereum.request({method:"eth_accounts"}); if (a.length) await ForgeHub.connectWallet(); } catch {}
     }
+    if (!ForgeHub.address) { showGate("Connect your wallet to forge."); return; }
+    const member = await ForgeHub.isRegistered();
+    if (!member) { showGate("You are not a ForgeHub member yet. <a href='../index.html' style='color:var(--acc2)'>Register (1 USDC) →</a>"); return; }
     $("play").hidden = false;
 
-    // On-chain is source of truth; local storage just remembers across reloads.
-    upgraded = await ForgeHub.hasPaid(ForgeHub.address, GAME_ID, ITEM_ID);
-    if (upgraded) applyUpgrade();
+    hammer = await ForgeHub.hasPaid(ForgeHub.address, GAME_ID, "hammer-v2");
+    gem = await ForgeHub.hasPaid(ForgeHub.address, GAME_ID, "power-gem");
+    applyUpgrades();
 
-    try {
-      const saved = localStorage.getItem("forge-clicker-power");
-      if (saved) power = parseInt(saved, 10) || 0;
-      $("power").textContent = power;
-    } catch {}
+    try { const s = localStorage.getItem("forge-clicker-power"); if (s) power = parseInt(s,10)||0; $("power").textContent = power; } catch {}
   }
 
-  function applyUpgrade() {
-    upgraded = true;
-    perClick = 2;
+  function applyUpgrades() {
+    perClick = 1 + (hammer ? 1 : 0) + (gem ? 1 : 0);
     $("perClick").textContent = perClick;
-    $("upgradeBtn").disabled = true;
-    $("upgStatus").textContent = "Hammer upgraded ✓ (on-chain).";
+    $("upgradeBtn").disabled = hammer; $("upgradeBtn").textContent = hammer ? "Owned ✓" : "0.1 USDC";
+    $("gemBtn").disabled = gem; $("gemBtn").textContent = gem ? "Owned ✓" : "0.1 USDC";
   }
+  function showGate(html){ $("gate").hidden=false; $("gate").innerHTML=html; }
 
   $("anvil").onclick = () => {
-    power += perClick;
-    $("power").textContent = power;
+    power += perClick; $("power").textContent = power;
     try { localStorage.setItem("forge-clicker-power", String(power)); } catch {}
   };
 
-  $("upgradeBtn").onclick = async () => {
+  $("upgradeBtn").onclick = () => buy("hammer-v2", () => { hammer = true; });
+  $("gemBtn").onclick = () => buy("power-gem", () => { gem = true; });
+
+  async function buy(itemId, mark) {
+    const btn = itemId === "hammer-v2" ? $("upgradeBtn") : $("gemBtn");
+    btn.disabled = true;
     try {
-      $("upgradeBtn").disabled = true;
-      await ForgeHub.pay(GAME_ID, ITEM_ID, "0.1");
-      applyUpgrade();
-      ForgeHub.notify("Hammer upgraded! Per-click power doubled.", "success");
-    } catch (e) {
-      ForgeHub.notify(e.message || String(e), "error");
-      $("upgradeBtn").disabled = upgraded;
-    }
-  };
+      await ForgeHub.pay(GAME_ID, itemId, "0.1");
+      mark(); applyUpgrades();
+      ForgeHub.notify("Upgrade bought! Per-click power is now " + perClick + ".", "success");
+    } catch (e) { ForgeHub.notify(e.message || String(e), "error"); btn.disabled = (itemId==="hammer-v2")?hammer:gem; }
+  }
 
   init();
 </script>

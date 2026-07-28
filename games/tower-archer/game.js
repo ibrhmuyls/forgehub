@@ -644,6 +644,38 @@ class TowerArcherGame {
         }
     }
 
+    // ForgeHub: Boss Rush Ticket — 0.1 USDC, spawns a boss wave for bonus score.
+    async purchaseBossRush() {
+        if (this._purchaseLocked) { window.ui.showNotification('Önceki işlem bitmeden tekrar deneyin.'); return; }
+        if (typeof ForgeHub === 'undefined') { window.ui.showNotification('Cüzdan yüklenemedi.'); return; }
+        const ok = await ForgeHub.requireMember(); if (!ok) return;
+        this._purchaseLocked = true;
+        window.ui.showNotification('İşlem onayı bekleniyor...');
+        try {
+            await ForgeHub.pay('tower-archer', 'boss-rush', '0.1');
+            // spawn a boss immediately (bonus wave)
+            const boss = {
+                x: this.canvas.width + 60, y: this.canvas.height / 2 - 20,
+                hp: 60 * (1 + (this.stage - 1) * 0.5), maxHp: 60 * (1 + (this.stage - 1) * 0.5),
+                speed: 0.6, score: 500, color: '#ff6b6b', size: 46, name: 'Boss',
+                sprite: 'boss', frozen: 0, angle: 0, shield: 0, slowed: 0
+            };
+            this.enemies.push(boss);
+            window.ui.showNotification('👑 Boss Rush! Güçlü bir boss belirdi (+500 puan)');
+            return true;
+        } catch (err) {
+            const msg = (err && err.message) ? err.message : 'İşlem başarısız';
+            if (String(msg).includes('4001') || String(msg).toLowerCase().includes('user rejected')) {
+                window.ui.showNotification('İşlem reddedildi');
+            } else {
+                window.ui.showNotification('Hata: ' + msg.slice(0, 80));
+            }
+            return false;
+        } finally {
+            this._purchaseLocked = false;
+        }
+    }
+
     updateUpgradeButtons() {
         const types = ['speed', 'power', 'pierce', 'multi', 'extra_arrow', 'energy', 'life'];
         types.forEach(type => {
