@@ -256,8 +256,10 @@
   }
 
   async function loadFeed(){
+    // Safest: no RPC eth_getLogs. Point users to ArcScan directly.
     const feed = $("feed");
-    feed.innerHTML = '<div class="feed-empty">No payments yet on ArcScan. <a href="'+ForgeHub.EXPLORER_URL+'/address/'+ForgeHub.CONTRACT_ADDRESS+'" target="_blank" rel="noopener">View contract ↗</a> — be the first to play and make a real transaction.</div>';
+    if (!feed) return;
+    feed.innerHTML = '<div class="feed-empty"> onboarding: <a href="'+ForgeHub.EXPLORER_URL+'/address/'+ForgeHub.CONTRACT_ADDRESS+'" target="_blank" rel="noopener">View contract on ArcScan ↗</a> — payments will appear here after the first on-chain transaction.</div>';
   }
 
   // auto-connect if previously connected
