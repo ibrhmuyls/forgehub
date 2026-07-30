@@ -201,6 +201,10 @@
     }catch(e){ ForgeHub.notify(e.message || String(e), "error"); }
   }
 
+  // Wire both connect buttons after functions exist (DOM already loaded)
+  if ($("connect")) $("connect").onclick = connect;
+  if ($("connect2")) $("connect2").onclick = connect;
+
   async function render(addr){
     setWalletUI(addr);
     const card = $("playerCard");
