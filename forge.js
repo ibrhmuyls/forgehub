@@ -110,22 +110,38 @@ async function hasPaid(addr, gameId, itemId) {
 async function getPlayerStats(addr) {
   const a = addr ?? userAddress;
   if (!a) return { member: false, spent: "0", payments: 0 };
-  const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, provider);
-  const member = await c.isMember(a);
-  const filter = c.filters.Payment(a);
-  const logs = await c.queryFilter(filter, 0, "latest");
-  let spentWei = 0n;
-  for (const l of logs) spentWei += (l.args && l.args.amount) ? BigInt(l.args.amount) : 0n;
-  const spent = (Number(spentWei) / 1e6).toFixed(2);
-  return { member, spent, payments: logs.length };
+  try {
+    const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, provider);
+    const member = await c.isMember(a);
+    try {
+      const filter = c.filters.Payment(a);
+      const logs = await c.queryFilter(filter, 0, "latest");
+      let spentWei = 0n;
+      for (const l of logs) spentWei += (l.args && l.args.amount) ? BigInt(l.args.amount) : 0n;
+      const spent = (Number(spentWei) / 1e6).toFixed(2);
+      return { member, spent, payments: logs.length };
+    } catch (e) {
+      // fallback: Payment event read failed, return member status only
+      return { member, spent: "0", payments: 0 };
+    }
+  } catch (e) {
+    // contract call failed entirely — return safe defaults
+    console.error("[ForgeHub] getPlayerStats failed:", e);
+    notify("Kontrat okunamadı: " + (e.message || "").slice(0, 60), "error");
+    return { member: false, spent: "0", payments: 0 };
+  }
 }
 
 async function getUSDCBalance(addr) {
   const a = addr ?? userAddress;
   if (!a) return "0.00";
-  const usdc = new ethers.Contract(USDC_ADDRESS, ERC20_ABI, provider);
-  const bal = await usdc.balanceOf(a);
-  return (Number(bal) / 1e6).toFixed(2);
+  try {
+    const usdc = new ethers.Contract(USDC_ADDRESS, ERC20_ABI, provider);
+    const bal = await usdc.balanceOf(a);
+    return (Number(bal) / 1e6).toFixed(2);
+  } catch (e) {
+    return "0.00";
+  }
 }
 
 // ─── Approve-then-act (Tower Archer dersi: receipt beklenir, yarış önlenir) ──

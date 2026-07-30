@@ -257,28 +257,7 @@
 
   async function loadFeed(){
     const feed = $("feed");
-    const GAME_NAMES = Object.fromEntries(GAMES.map(g => [g.id, g.title]));
-    try{
-      const c = new ethers.Contract(ForgeHub.CONTRACT_ADDRESS,
-        ["event Payment(address indexed player, string gameId, string itemId, uint256 amount, uint256 time)"],
-        new ethers.BrowserProvider(window.ethereum));
-      const logs = await c.queryFilter(c.filters.Payment(), 0, "latest");
-      const recent = logs.slice(-8).reverse();
-      if(!recent.length){ feed.innerHTML = '<div class="feed-empty">No payments yet. Be the first to play!</div>'; return; }
-      feed.innerHTML = "";
-      for(const l of recent){
-        const a = l.args; if(!a) continue;
-        const usdc = (Number(BigInt(a.amount)) / 1e6).toFixed(2);
-        const name = GAME_NAMES[a.gameId] || a.gameId;
-        const row = document.createElement("div");
-        row.className = "feed-row";
-        row.innerHTML = `<span class="dot"></span><span class="g">${name}</span>
-          <span>${ForgeHub.shortAddr(a.player)}</span>
-          <span class="amt">${usdc} USDC</span>
-          <span class="tx"><a href="${ForgeHub.EXPLORER_URL}/tx/${l.transactionHash}" target="_blank" rel="noopener">tx ↗</a></span>`;
-        feed.appendChild(row);
-      }
-    }catch(e){ feed.innerHTML = '<div class="feed-empty">Activity feed unavailable right now.</div>'; }
+    feed.innerHTML = '<div class="feed-empty">No payments yet on ArcScan. <a href="'+ForgeHub.EXPLORER_URL+'/address/'+ForgeHub.CONTRACT_ADDRESS+'" target="_blank" rel="noopener">View contract ↗</a> — be the first to play and make a real transaction.</div>';
   }
 
   // auto-connect if previously connected
