@@ -167,6 +167,17 @@ class TowerArcherGame {
         this.arrowsInFlight = 0;
         this.enemiesDefeated = 0;
         this.bossWarning = 0;
+        // Pre-warn if this stage contains a boss wave
+        if ((this.wave % 5) === 0) { this.bossWarning = 1600; this.triggerFx('boss'); }
+    }
+
+    triggerFx(kind) {
+        const ov = document.getElementById('fx-overlay');
+        if (!ov) return;
+        const f = document.createElement('div');
+        f.className = 'fx-flash ' + kind;
+        ov.appendChild(f);
+        setTimeout(() => f.remove(), 1300);
     }
 
     getWaveEnemyCount() {
@@ -368,6 +379,7 @@ class TowerArcherGame {
                     this.spawnParticles(this.tower.x, this.tower.y + this.tower.height / 2, ARC_CONFIG.particles.blood);
                     this.cameraShake = 8;
                     this.combo = 0;
+                    this.triggerFx('dmg');
                 }
             }
         }
@@ -653,6 +665,8 @@ class TowerArcherGame {
                         sprite: 'boss', frozen: 0, angle: 0, shield: 0, slowed: 0
                     };
                     this.enemies.push(boss);
+                    this.bossWarning = 1600;
+                    this.triggerFx('boss');
                     window.ui.showNotification('👑 Boss Rush! Güçlü bir boss belirdi (+500 puan)');
                 }
             });
@@ -723,10 +737,10 @@ class TowerArcherGame {
         const ctx = this.ctx;
         const w = this.canvas.width;
         const h = this.canvas.height;
-        
+
         ctx.clearRect(0, 0, w, h);
         this.drawBackground(ctx, w, h);
-        
+
         let shakeX = 0, shakeY = 0;
         if (this.cameraShake > 0.5) {
             shakeX = (Math.random() - 0.5) * this.cameraShake * 2;
@@ -741,413 +755,407 @@ class TowerArcherGame {
         for (const a of this.arrows) this.drawArrow(ctx, a);
         for (const p of this.pickups) this.drawPickup(ctx, p);
         for (const p of this.particles) this.drawParticle(ctx, p);
-        
+
         ctx.restore();
-        
-        if (this.combo > 1) {
-            ctx.fillStyle = '#f5a623';
-            ctx.font = '700 20px "Press Start 2P", monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(this.combo + 'x COMBO!', w - 60, 30);
-            ctx.fillStyle = '#fff';
-            ctx.font = '12px Inter';
+
+        // Combo (uses DOM popup for impact)
+        if (this.combo > 1 && this._lastComboShown !== this.combo) {
+            this._lastComboShown = this.combo;
+            const pop = document.getElementById('combo-pop');
+            if (pop) { pop.textContent = this.combo + 'x COMBO'; pop.classList.remove('show'); void pop.offsetWidth; pop.classList.add('show'); }
         }
-        
+
+        // Boss wave banner
         if (this.wave % 5 === 0 && this.waveActive && this.bossWarning > 0) {
-            ctx.fillStyle = '#ff3b30';
-            ctx.font = 'bold 24px "Press Start 2P", monospace';
+            ctx.save();
+            const pulse = 0.5 + 0.5 * Math.abs(Math.sin(performance.now() / 200));
+            ctx.globalAlpha = pulse;
+            ctx.fillStyle = '#ff4d4d';
+            ctx.font = '700 26px "Press Start 2P", monospace';
             ctx.textAlign = 'center';
-            ctx.fillText('⚡ BOSS WAVE ⚡', w / 2, h / 2);
-            ctx.font = '14px Inter';
+            ctx.fillText('⚡ BOSS WAVE ⚡', w / 2, h / 2 - 10);
+            ctx.font = '600 15px Inter';
             ctx.fillStyle = '#fff';
-            ctx.fillText('Survive the boss!', w / 2, h / 2 + 30);
+            ctx.fillText('Survive the boss!', w / 2, h / 2 + 24);
+            ctx.restore();
         }
-        
-        // Special ability indicator
+
+        // Active ability badge
         if (this.activeAbility) {
-            ctx.fillStyle = this.activeAbility === 'fire' ? '#ff4500' : 
-                           this.activeAbility === 'shield' ? '#3b82f6' :
-                           this.activeAbility === 'slow' ? '#06b6d4' : '#f5a623';
-            ctx.font = 'bold 14px "Press Start 2P", monospace';
+            const map = { rapid: ['⚡', '#f5a623'], fire: ['🔥', '#ff6b35'], shield: ['🛡', '#4a9eff'], slow: ['❄', '#22d3ee'] };
+            const [ic, col] = map[this.activeAbility] || ['⚡', '#f5a623'];
+            ctx.save();
+            ctx.fillStyle = col;
+            ctx.shadowColor = col; ctx.shadowBlur = 14;
+            ctx.font = '700 16px Inter';
             ctx.textAlign = 'left';
-            ctx.fillText('⚡ ' + (this.activeAbility || '').toUpperCase(), 10, 30);
+            const secs = Math.ceil(this.abilityDuration / 1000);
+            ctx.fillText(ic + ' ' + this.activeAbility.toUpperCase() + ' ' + secs + 's', 14, 30);
+            ctx.restore();
         }
-        
-        // Energy bar
-        ctx.fillStyle = '#3b82f6';
-        const energyWidth = 60;
-        ctx.fillRect(10, h - 24, energyWidth, 12);
-        ctx.strokeStyle = '#1f2b3a';
-        ctx.strokeRect(10, h - 24, energyWidth, 12);
-        ctx.fillStyle = '#f5a623';
+
+        // Energy bar (bottom-left, themed)
+        const ew = 120, eh = 8, ex = 14, ey = h - 26;
+        ctx.fillStyle = 'rgba(10,17,32,0.8)';
+        ctx.fillRect(ex - 2, ey - 2, ew + 4, eh + 4);
+        ctx.fillStyle = '#0a1120';
+        ctx.fillRect(ex, ey, ew, eh);
         const ePct = this.energy / this.maxEnergy;
-        ctx.fillRect(12, h - 22, (energyWidth - 4) * ePct, 8);
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 10px Inter';
+        const eg = ctx.createLinearGradient(ex, 0, ex + ew, 0);
+        eg.addColorStop(0, '#6ad7ff'); eg.addColorStop(1, '#7c5cff');
+        ctx.fillStyle = eg;
+        ctx.fillRect(ex, ey, ew * ePct, eh);
+        ctx.fillStyle = '#8294ad';
+        ctx.font = '600 10px Inter';
         ctx.textAlign = 'center';
-        ctx.fillText(this.energy + '/' + this.maxEnergy, 10 + energyWidth / 2, h - 14);
-        ctx.fillStyle = '#8a96a3';
-        ctx.font = '10px Inter';
-        ctx.fillText('ENERGY (1-4)', 10 + energyWidth / 2, h - 7);
+        ctx.fillText('ENERGY (1-4)  ' + this.energy + '/' + this.maxEnergy, ex + ew / 2, ey - 6);
     }
 
     drawBackground(ctx, w, h) {
-        const grad = ctx.createLinearGradient(0, 0, 0, h);
-        grad.addColorStop(0, '#1a1f2e');
-        grad.addColorStop(0.5, '#0f131d');
-        grad.addColorStop(1, '#07090e');
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, w, h);
-        
         const t = performance.now();
-        ctx.fillStyle = '#ffffff';
-        for (let i = 0; i < 40; i++) {
-            const sx = (i * 123 + 10) % w;
-            const sy = (i * 57 + 20) % (h * 0.5);
-            const blink = 0.4 + 0.6 * Math.abs(Math.sin(t / 800 + i));
-            ctx.globalAlpha = blink * 0.7;
-            ctx.beginPath();
-            ctx.arc(sx, sy, 1, 0, Math.PI * 2);
-            ctx.fill();
+        // Deep space gradient
+        const g = ctx.createLinearGradient(0, 0, 0, h);
+        g.addColorStop(0, '#0c1322');
+        g.addColorStop(0.55, '#0a0f1c');
+        g.addColorStop(1, '#060912');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, w, h);
+
+        // Nebula glow
+        const ng = ctx.createRadialGradient(w * 0.75, h * 0.25, 0, w * 0.75, h * 0.25, Math.max(w, h) * 0.6);
+        ng.addColorStop(0, 'rgba(124,92,255,0.12)');
+        ng.addColorStop(0.5, 'rgba(106,215,255,0.05)');
+        ng.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = ng;
+        ctx.fillRect(0, 0, w, h);
+
+        // Stars (parallax twinkle)
+        ctx.fillStyle = '#fff';
+        for (let i = 0; i < 60; i++) {
+            const sx = (i * 137.5 + 7) % w;
+            const sy = (i * 61.3 + 13) % (h * 0.62);
+            const tw = 0.25 + 0.75 * Math.abs(Math.sin(t / 700 + i * 1.7));
+            ctx.globalAlpha = tw * 0.8;
+            ctx.beginPath(); ctx.arc(sx, sy, i % 7 === 0 ? 1.6 : 0.9, 0, Math.PI * 2); ctx.fill();
         }
         ctx.globalAlpha = 1;
-        
+
+        // Ground
         const groundY = this.tower.y + this.tower.height - 2;
-        ctx.fillStyle = '#0d1218';
+        const gg = ctx.createLinearGradient(0, groundY, 0, h);
+        gg.addColorStop(0, '#0e1626');
+        gg.addColorStop(1, '#05080f');
+        ctx.fillStyle = gg;
         ctx.fillRect(0, groundY, w, h - groundY);
-        ctx.fillStyle = '#1f2b3a';
-        ctx.fillRect(0, groundY - 1, w, 2);
+        ctx.strokeStyle = 'rgba(106,215,255,0.4)';
+        ctx.lineWidth = 1;
+        ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(w, groundY); ctx.stroke();
     }
 
     drawTower(ctx) {
         const t = this.tower;
-        ctx.fillStyle = '#05070a';
-        ctx.fillRect(t.x - 10, t.y + 10, t.width + 20, t.height);
-        
-        const wallGrad = ctx.createLinearGradient(t.x, 0, t.x + t.width, 0);
-        wallGrad.addColorStop(0, '#4a4a4a');
-        wallGrad.addColorStop(0.3, '#6e6e6e');
-        wallGrad.addColorStop(0.6, '#5a5a5a');
-        wallGrad.addColorStop(1, '#3a3a3a');
-        ctx.fillStyle = wallGrad;
+        const now = performance.now();
+        // Base shadow
+        ctx.fillStyle = 'rgba(0,0,0,0.4)';
+        ctx.fillRect(t.x - 14, t.y + t.height - 4, t.width + 28, 8);
+
+        // Body gradient (obsidian + neon edge)
+        const bg = ctx.createLinearGradient(t.x, 0, t.x + t.width, 0);
+        bg.addColorStop(0, '#1a2233');
+        bg.addColorStop(0.5, '#27364f');
+        bg.addColorStop(1, '#141c2b');
+        ctx.fillStyle = bg;
         ctx.fillRect(t.x, t.y, t.width, t.height);
-        
-        ctx.strokeStyle = '#2a2a2a';
+
+        // Neon outline
+        ctx.strokeStyle = 'rgba(106,215,255,0.5)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(t.x + 0.5, t.y + 0.5, t.width - 1, t.height - 1);
+
+        // Brick lines
+        ctx.strokeStyle = 'rgba(0,0,0,0.35)';
         ctx.lineWidth = 1;
-        for (let row = 0; row < 8; row++) {
-            const y = t.y + row * 25;
-            ctx.beginPath();
-            ctx.moveTo(t.x, y);
-            ctx.lineTo(t.x + t.width, y);
-            ctx.stroke();
-            const offset = (row % 2) * 20;
-            for (let col = 0; col < 4; col++) {
-                const x = t.x + offset + col * 40;
-                if (x > t.x + 10 && x < t.x + t.width - 10) {
-                    ctx.beginPath();
-                    ctx.moveTo(x, y);
-                    ctx.lineTo(x, y + 25);
-                    ctx.stroke();
-                }
+        for (let row = 0; row < 9; row++) {
+            const y = t.y + row * (t.height / 9);
+            ctx.beginPath(); ctx.moveTo(t.x, y); ctx.lineTo(t.x + t.width, y); ctx.stroke();
+            const off = (row % 2) * 22;
+            for (let col = 0; col < 5; col++) {
+                const x = t.x + off + col * 44;
+                if (x > t.x + 8 && x < t.x + t.width - 8) { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, y + t.height / 9); ctx.stroke(); }
             }
         }
-        
-        ctx.fillStyle = '#3d3d3d';
-        ctx.fillRect(t.x - 6, t.y - 12, t.width + 12, 14);
-        for (let i = 0; i < 5; i++) {
-            ctx.fillRect(t.x + i * 26, t.y - 20, 20, 10);
-        }
-        
-        const flagY = t.y - 35;
-        ctx.strokeStyle = '#888';
-        ctx.beginPath(); ctx.moveTo(t.x + 10, t.y); ctx.lineTo(t.x + 10, flagY); ctx.stroke();
-        ctx.fillStyle = '#ff6b35';
+
+        // Crenellations
+        ctx.fillStyle = '#2a3852';
+        for (let i = 0; i < 5; i++) ctx.fillRect(t.x + i * 26, t.y - 12, 18, 12);
+
+        // Flag with glow
+        const flagY = t.y - 30;
+        ctx.strokeStyle = '#aeb9c9'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(t.x + 12, t.y); ctx.lineTo(t.x + 12, flagY); ctx.stroke();
+        const wave = Math.sin(now / 300) * 3;
+        ctx.fillStyle = '#f5a623';
+        ctx.shadowColor = '#f5a623'; ctx.shadowBlur = 10;
         ctx.beginPath();
-        ctx.moveTo(t.x + 10, flagY);
-        ctx.lineTo(t.x + 40, flagY + 8);
-        ctx.lineTo(t.x + 10, flagY + 16);
-        ctx.fill();
-        
-        ctx.fillStyle = '#111';
-        ctx.fillRect(t.x + 28, this.player.y + 20, 24, 40);
-        
+        ctx.moveTo(t.x + 12, flagY);
+        ctx.quadraticCurveTo(t.x + 28, flagY + 4 + wave, t.x + 42, flagY + 8);
+        ctx.lineTo(t.x + 42, flagY + 18);
+        ctx.quadraticCurveTo(t.x + 28, flagY + 14 + wave, t.x + 12, flagY + 12);
+        ctx.closePath(); ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Low-life warning flicker
         if (this.lives <= 2) {
-            ctx.strokeStyle = 'rgba(255, 59, 48, 0.6)';
-            ctx.lineWidth = 2;
-            ctx.beginPath();
-            ctx.moveTo(t.x + 20, t.y + 30);
-            ctx.lineTo(t.x + 50, t.y + 70);
-            ctx.moveTo(t.x + 70, t.y + 40);
-            ctx.lineTo(t.x + 90, t.y + 90);
-            ctx.stroke();
-        }
-        
-        if (this.activeAbility === 'shield') {
-            ctx.strokeStyle = 'rgba(59, 130, 246, 0.7)';
+            ctx.strokeStyle = 'rgba(255,77,77,' + (0.4 + 0.4 * Math.abs(Math.sin(now / 250))) + ')';
             ctx.lineWidth = 3;
-            ctx.beginPath();
-            ctx.arc(this.player.x, this.player.y + 10, 30, 0, Math.PI, true);
-            ctx.stroke();
+            ctx.strokeRect(t.x - 4, t.y - 16, t.width + 8, t.height + 20);
+        }
+
+        // Shield dome
+        if (this.activeAbility === 'shield') {
+            ctx.strokeStyle = 'rgba(74,158,255,0.7)';
+            ctx.lineWidth = 3; ctx.shadowColor = '#4a9eff'; ctx.shadowBlur = 14;
+            ctx.beginPath(); ctx.arc(this.player.x, this.player.y + 6, 34, Math.PI, 0); ctx.stroke();
+            ctx.shadowBlur = 0;
         }
     }
 
     drawPlayer(ctx) {
         const p = this.player;
-        
+        const now = performance.now();
+
         // Shadow
-        ctx.fillStyle = 'rgba(0,0,0,0.3)';
+        ctx.fillStyle = 'rgba(0,0,0,0.35)';
         ctx.beginPath();
-        ctx.ellipse(p.x, this.tower.y + this.tower.height - 6, 20, 4, 0, 0, Math.PI * 2);
+        ctx.ellipse(p.x, this.tower.y + this.tower.height - 6, 18, 4, 0, 0, Math.PI * 2);
         ctx.fill();
-        
-        // Glow when shielded
+
+        // Shield glow
         if (this.activeAbility === 'shield') {
-            ctx.shadowColor = '#3b82f6';
-            ctx.shadowBlur = 12;
+            ctx.save();
+            ctx.shadowColor = '#4a9eff'; ctx.shadowBlur = 16;
         }
-        
-        // Body
-        ctx.fillStyle = '#1a1a2e';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 14, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#f5a623';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        ctx.shadowBlur = 0;
-        
+
+        // Body (armored archer)
+        const bodyGrad = ctx.createRadialGradient(p.x, p.y, 2, p.x, p.y, 16);
+        bodyGrad.addColorStop(0, '#2a3a55');
+        bodyGrad.addColorStop(1, '#141d2e');
+        ctx.fillStyle = bodyGrad;
+        ctx.beginPath(); ctx.arc(p.x, p.y, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#f5a623'; ctx.lineWidth = 2; ctx.stroke();
+        if (this.activeAbility === 'shield') ctx.shadowBlur = 0;
+
         // Head
         ctx.fillStyle = '#f4c29a';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y - 10, 9, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#333';
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        
-        // Eyes
+        ctx.beginPath(); ctx.arc(p.x, p.y - 11, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#2a2018'; ctx.lineWidth = 1; ctx.stroke();
+
+        // Eyes look toward target
         const eyeOffX = Math.cos(p.angle) * 2;
         const eyeOffY = Math.sin(p.angle) * 2;
-        ctx.fillStyle = '#000';
+        ctx.fillStyle = '#10131a';
         ctx.beginPath();
-        ctx.arc(p.x - 3 + eyeOffX, p.y - 10 + eyeOffY, 1.5, 0, Math.PI * 2);
-        ctx.arc(p.x + 3 + eyeOffX, p.y - 10 + eyeOffY, 1.5, 0, Math.PI * 2);
+        ctx.arc(p.x - 3 + eyeOffX, p.y - 11 + eyeOffY, 1.5, 0, Math.PI * 2);
+        ctx.arc(p.x + 3 + eyeOffX, p.y - 11 + eyeOffY, 1.5, 0, Math.PI * 2);
         ctx.fill();
-        
+
+        // Bow + arrow aim
         const recoilX = -Math.cos(p.angle) * this.recoil;
         const recoilY = -Math.sin(p.angle) * this.recoil;
         const baseX = p.x + recoilX;
-        const baseY = p.y - 5 + recoilY;
-        const bowLen = 32;
-        const bx = baseX + Math.cos(p.angle) * bowLen;
-        const by = baseY + Math.sin(p.angle) * bowLen;
-        
-        ctx.strokeStyle = this.activeAbility === 'fire' ? '#ff4500' : '#d4a373';
+        const baseY = p.y - 4 + recoilY;
+        const bowLen = 30 + (this.recoil > 2 ? -this.recoil : 0);
+        const perpX = -Math.sin(p.angle) * 13;
+        const perpY = Math.cos(p.angle) * 13;
+        const tipX = baseX + Math.cos(p.angle) * bowLen;
+        const tipY = baseY + Math.sin(p.angle) * bowLen;
+
+        // Bow limb
+        ctx.strokeStyle = this.activeAbility === 'fire' ? '#ff6b35' : '#d4a373';
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.moveTo(baseX, baseY);
-        ctx.lineTo(bx, by);
+        ctx.moveTo(baseX + perpX, baseY + perpY);
+        ctx.quadraticCurveTo(tipX, tipY, baseX - perpX, baseY - perpY);
         ctx.stroke();
-        
-        const perpX = -Math.sin(p.angle) * 12;
-        const perpY = Math.cos(p.angle) * 12;
-        ctx.strokeStyle = this.activeAbility === 'fire' ? '#ff6b35' : '#c49a6c';
-        ctx.lineWidth = 2;
+
+        // Bowstring + nocked arrow
+        ctx.strokeStyle = this.activeAbility === 'fire' ? 'rgba(255,107,53,0.9)' : 'rgba(255,255,255,0.7)';
+        ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(baseX + perpX, baseY + perpY);
-        ctx.quadraticCurveTo(baseX, baseY + 8, baseX - perpX, baseY - perpY);
+        ctx.lineTo(baseX + Math.cos(p.angle) * 6, baseY + Math.sin(p.angle) * 6);
+        ctx.lineTo(baseX - perpX, baseY - perpY);
         ctx.stroke();
-        
-        if (this.recoil < 3) {
-            ctx.strokeStyle = '#ffffff88';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(baseX + perpX * 0.6, baseY + perpY * 0.6);
-            ctx.lineTo(baseX - perpX * 0.6, baseY - perpY * 0.6);
-            ctx.stroke();
+
+        // Charge glow when rapid/fire
+        if (this.activeAbility === 'fire' && this.activeAbility) {
+            ctx.fillStyle = 'rgba(255,107,53,' + (0.3 + 0.3 * Math.abs(Math.sin(now / 120))) + ')';
+            ctx.beginPath(); ctx.arc(tipX, tipY, 5, 0, Math.PI * 2); ctx.fill();
         }
     }
 
     drawArrow(ctx, a) {
+        // Glowing trail
         if (a.trail.length > 1) {
-            ctx.strokeStyle = a.isFire ? 'rgba(255, 69, 0, 0.5)' : 'rgba(255, 170, 100, 0.3)';
-            ctx.lineWidth = a.isFire ? 2 : 1.5;
+            ctx.strokeStyle = a.isFire ? 'rgba(255,107,53,0.55)' : 'rgba(106,215,255,0.4)';
+            ctx.lineWidth = a.isFire ? 2.5 : 1.8;
+            ctx.lineCap = 'round';
             ctx.beginPath();
             ctx.moveTo(a.trail[0].x, a.trail[0].y);
-            for (let i = 1; i < a.trail.length; i++) {
-                ctx.lineTo(a.trail[i].x, a.trail[i].y);
-            }
+            for (let i = 1; i < a.trail.length; i++) ctx.lineTo(a.trail[i].x, a.trail[i].y);
             ctx.stroke();
         }
-        
-        const headX = a.x + Math.cos(a.angle) * 8;
-        const headY = a.y + Math.sin(a.angle) * 8;
-        const tailX = a.x - Math.cos(a.angle) * 6;
-        const tailY = a.y - Math.sin(a.angle) * 6;
-        
-        ctx.strokeStyle = a.isFire ? '#ff4500' : '#e8d5b7';
-        ctx.lineWidth = a.isFire ? 3 : 2;
+
+        const headX = a.x + Math.cos(a.angle) * 9;
+        const headY = a.y + Math.sin(a.angle) * 9;
+        const tailX = a.x - Math.cos(a.angle) * 7;
+        const tailY = a.y - Math.sin(a.angle) * 7;
+
+        // Glow
+        ctx.save();
+        ctx.shadowColor = a.isFire ? '#ff6b35' : '#6ad7ff';
+        ctx.shadowBlur = a.isFire ? 12 : 8;
+        ctx.strokeStyle = a.isFire ? '#ffcc02' : '#e8f4ff';
+        ctx.lineWidth = a.isFire ? 3.2 : 2.4;
+        ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(tailX, tailY);
         ctx.lineTo(headX, headY);
         ctx.stroke();
-        
-        ctx.fillStyle = a.isFire ? '#ffcc02' : '#a8a8a8';
+        ctx.restore();
+
+        // Arrowhead
+        ctx.fillStyle = a.isFire ? '#ff6b35' : '#bfe9ff';
         ctx.beginPath();
         ctx.moveTo(headX, headY);
-        ctx.lineTo(headX - Math.cos(a.angle - 0.3) * 6, headY - Math.sin(a.angle - 0.3) * 6);
-        ctx.lineTo(headX - Math.cos(a.angle + 0.3) * 6, headY - Math.sin(a.angle + 0.3) * 6);
+        ctx.lineTo(headX - Math.cos(a.angle - 0.35) * 7, headY - Math.sin(a.angle - 0.35) * 7);
+        ctx.lineTo(headX - Math.cos(a.angle + 0.35) * 7, headY - Math.sin(a.angle + 0.35) * 7);
         ctx.closePath();
         ctx.fill();
     }
 
     drawEnemy(ctx, e) {
+        const t = performance.now();
         ctx.save();
         ctx.translate(e.x, e.y);
         ctx.rotate(e.angle || 0);
-        
+
+        // Shadow
         ctx.fillStyle = 'rgba(0,0,0,0.3)';
-        ctx.beginPath();
-        ctx.ellipse(0, e.size * 0.8, e.size * 0.7, 4, 0, 0, Math.PI * 2);
-        ctx.fill();
-        
-        ctx.fillStyle = e.color;
-        ctx.strokeStyle = '#000';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        
+        ctx.beginPath(); ctx.ellipse(0, e.size * 0.85, e.size * 0.7, 4, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Slowed aura
         if (e.slowed > 0) {
-            ctx.globalAlpha = 0.6;
-            ctx.fillStyle = '#06b6d4';
-            ctx.beginPath();
-            ctx.arc(0, 0, e.size + 4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = e.color;
-            ctx.globalAlpha = 1;
+            ctx.save();
+            ctx.globalAlpha = 0.5; ctx.fillStyle = '#22d3ee';
+            ctx.beginPath(); ctx.arc(0, 0, e.size + 5, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
         }
-        
+
+        ctx.fillStyle = e.color;
+        ctx.strokeStyle = 'rgba(0,0,0,0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.shadowColor = e.color; ctx.shadowBlur = 8;
+
+        const r = e.size / 2;
         switch (e.sprite) {
             case 'scrap':
-                ctx.rect(-e.size / 2, -e.size / 2, e.size, e.size);
-                ctx.fill(); ctx.stroke();
-                ctx.strokeStyle = e.color;
-                ctx.lineWidth = 2;
-                ctx.beginPath();
-                ctx.moveTo(0, -e.size / 2);
-                ctx.lineTo(0, -e.size / 1.2);
-                ctx.stroke();
-                ctx.fillStyle = '#ff3333';
-                ctx.beginPath(); ctx.arc(0, -e.size / 1.2, 2, 0, Math.PI * 2); ctx.fill();
+                ctx.fillRect(-r, -r, e.size, e.size); ctx.fill();
+                ctx.shadowBlur = 0; ctx.strokeRect(-r, -r, e.size, e.size);
+                ctx.strokeStyle = e.color; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(0, -r * 1.4); ctx.stroke();
+                ctx.fillStyle = '#ff5a5a'; ctx.beginPath(); ctx.arc(0, -r * 1.4, 2.5, 0, Math.PI * 2); ctx.fill();
                 break;
             case 'rusty':
-                ctx.arc(0, 0, e.size / 2, 0, Math.PI * 2);
-                ctx.fill(); ctx.stroke();
-                ctx.fillStyle = '#ff3333';
-                ctx.beginPath(); ctx.arc(2, -2, 3, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0; ctx.stroke();
+                ctx.fillStyle = '#ff5a5a'; ctx.beginPath(); ctx.arc(2, -2, 3, 0, Math.PI * 2); ctx.fill();
                 break;
             case 'cog':
-                ctx.arc(0, 0, e.size / 2, 0, Math.PI * 2);
-                ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0; ctx.stroke();
                 ctx.fillStyle = '#111';
-                ctx.beginPath(); ctx.arc(0, 0, e.size / 4, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(0, 0, r / 2, 0, Math.PI * 2); ctx.fill();
                 ctx.fillStyle = e.color;
                 for (let i = 0; i < 6; i++) {
-                    const ang = (i / 6) * Math.PI * 2;
-                    ctx.fillRect(Math.cos(ang) * e.size / 3 - 2, Math.sin(ang) * e.size / 3 - 2, 4, 4);
+                    const ang = (i / 6) * Math.PI * 2 + t / 600;
+                    ctx.fillRect(Math.cos(ang) * r * 0.7 - 2, Math.sin(ang) * r * 0.7 - 2, 4, 4);
                 }
                 break;
             case 'drone':
-                ctx.ellipse(0, 0, e.size / 2, e.size / 3, 0, 0, Math.PI * 2);
-                ctx.fill(); ctx.stroke();
-                ctx.fillStyle = '#111';
-                ctx.beginPath(); ctx.arc(-4, 0, 2, 0, Math.PI * 2); ctx.arc(4, 0, 2, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.66, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0; ctx.stroke();
                 ctx.fillStyle = '#00ffaa';
-                ctx.beginPath(); ctx.arc(-4, 0, 1, 0, Math.PI * 2); ctx.arc(4, 0, 1, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.arc(-4, 0, 2, 0, Math.PI * 2); ctx.arc(4, 0, 2, 0, Math.PI * 2); ctx.fill();
                 break;
-            case 'boss':
-                ctx.ellipse(0, 2, e.size / 2, e.size / 3, 0, 0, Math.PI * 2);
-                ctx.fill(); ctx.stroke();
-                ctx.fillStyle = '#ff2200';
-                ctx.beginPath(); ctx.arc(0, -2, 5, 0, Math.PI * 2); ctx.fill();
-                ctx.fillStyle = '#fff';
-                ctx.beginPath(); ctx.arc(0, -2, 2, 0, Math.PI * 2); ctx.fill();
+            case 'boss': {
+                const pulse = 1 + Math.sin(t / 150) * 0.06;
+                ctx.save(); ctx.scale(pulse, pulse);
+                ctx.fillStyle = e.color; ctx.shadowColor = '#ff3b30'; ctx.shadowBlur = 18;
+                ctx.beginPath(); ctx.ellipse(0, 2, r, r * 0.66, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0; ctx.stroke();
+                // spikes
                 ctx.fillStyle = e.color;
                 for (let i = 0; i < 8; i++) {
-                    const a = (i / 8) * Math.PI * 2 + performance.now() / 500;
-                    const rx = Math.cos(a) * e.size / 2;
-                    const ry = Math.sin(a) * e.size / 3;
-                    ctx.beginPath();
-                    ctx.moveTo(rx, ry);
-                    ctx.lineTo(rx + Math.cos(a) * 6, ry + Math.sin(a) * 4);
-                    ctx.lineTo(rx - Math.cos(a) * 3, ry - Math.sin(a) * 3);
-                    ctx.fill();
+                    const a = (i / 8) * Math.PI * 2 + t / 500;
+                    const rx = Math.cos(a) * r, ry = Math.sin(a) * r * 0.66;
+                    ctx.beginPath(); ctx.moveTo(rx, ry);
+                    ctx.lineTo(rx + Math.cos(a) * 9, ry + Math.sin(a) * 6);
+                    ctx.lineTo(rx - Math.cos(a) * 3, ry - Math.sin(a) * 3); ctx.fill();
                 }
-                break;
+                ctx.fillStyle = '#ff2200'; ctx.beginPath(); ctx.arc(0, -2, 6, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -2, 2.5, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+                break; }
             case 'split':
-                ctx.moveTo(0, -e.size);
-                ctx.lineTo(e.size * 0.7, 0);
-                ctx.lineTo(0, e.size);
-                ctx.lineTo(-e.size * 0.7, 0);
-                ctx.closePath();
-                ctx.fill(); ctx.stroke();
-                
+                ctx.beginPath();
+                ctx.moveTo(0, -e.size); ctx.lineTo(r * 0.7, 0);
+                ctx.lineTo(0, e.size); ctx.lineTo(-r * 0.7, 0); ctx.closePath();
+                ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
                 if (e.hp < e.maxHp) {
-                    ctx.fillStyle = '#ff3333';
-                    ctx.beginPath();
-                    ctx.arc(e.size * 0.35, -e.size * 0.3, 2, 0, Math.PI * 2);
-                    ctx.arc(-e.size * 0.35, -e.size * 0.3, 2, 0, Math.PI * 2);
-                    ctx.fill();
+                    ctx.fillStyle = '#ff5a5a';
+                    ctx.beginPath(); ctx.arc(r * 0.35, -r * 0.3, 2.5, 0, Math.PI * 2);
+                    ctx.arc(-r * 0.35, -r * 0.3, 2.5, 0, Math.PI * 2); ctx.fill();
                 }
                 break;
             case 'tank':
                 ctx.fillStyle = '#2c5f2a';
-                ctx.fillRect(-e.size * 0.6, -e.size * 0.7, e.size * 1.2, e.size * 1.4);
-                ctx.strokeRect(-e.size * 0.6, -e.size * 0.7, e.size * 1.2, e.size * 1.4);
+                ctx.fillRect(-r * 1.2, -r * 1.4, e.size * 1.2, e.size * 1.4); ctx.shadowBlur = 0;
+                ctx.strokeRect(-r * 1.2, -r * 1.4, e.size * 1.2, e.size * 1.4);
                 ctx.fillStyle = '#000';
-                ctx.fillRect(-e.size * 0.5, -e.size * 0.1, e.size * 0.4, e.size * 0.2);
-                ctx.fillRect(e.size * 0.1, e.size * 0.3, e.size * 0.9, e.size * 0.05);
+                ctx.fillRect(-r, -r * 0.2, r * 0.8, r * 0.4);
+                ctx.fillRect(r * 0.2, r * 0.6, r * 1.8, r * 0.1);
                 break;
             case 'runner':
                 ctx.fillStyle = '#c97c2a';
-                ctx.beginPath();
-                ctx.moveTo(e.size, 0);
-                ctx.lineTo(-e.size * 0.4, e.size * 0.6);
-                ctx.lineTo(-e.size * 0.5, 0);
-                ctx.lineTo(-e.size * 0.4, -e.size * 0.6);
-                ctx.closePath();
-                ctx.fill(); ctx.stroke();
-                ctx.fillStyle = '#fff';
-                ctx.beginPath(); ctx.arc(0, -2, 2, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(e.size, 0); ctx.lineTo(-r * 0.4, r * 0.6);
+                ctx.lineTo(-r * 0.5, 0); ctx.lineTo(-r * 0.4, -r * 0.6); ctx.closePath();
+                ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
+                ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -2, 2.5, 0, Math.PI * 2); ctx.fill();
                 break;
             case 'shield':
                 if (e.shield > 0) {
-                    ctx.fillStyle = '#4a9eff88';
-                    ctx.beginPath();
-                    ctx.arc(0, 0, e.size * 0.75, 0, Math.PI * 2);
-                    ctx.fill();
-                    ctx.strokeStyle = '#4a9eff';
-                    ctx.lineWidth = 2;
-                    ctx.stroke();
+                    ctx.fillStyle = 'rgba(74,158,255,0.55)';
+                    ctx.beginPath(); ctx.arc(0, 0, r * 0.85, 0, Math.PI * 2); ctx.fill();
+                    ctx.strokeStyle = '#4a9eff'; ctx.lineWidth = 2.5; ctx.stroke();
                 }
-                ctx.arc(0, 0, e.size / 2, 0, Math.PI * 2);
-                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = e.color; ctx.shadowColor = e.color; ctx.shadowBlur = 8;
+                ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
                 break;
             default:
-                ctx.arc(0, 0, e.size / 2, 0, Math.PI * 2);
-                ctx.fill(); ctx.stroke();
+                ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
         }
-        
         ctx.restore();
-        
+
+        // HP bar (screen-space, above enemy)
         if (e.hp < e.maxHp || (e.shield && e.sprite === 'shield')) {
-            const barW = e.size;
-            const barH = 3;
-            const barX = e.x - barW / 2;
-            const barY = e.y - e.size - 8;
-            ctx.fillStyle = '#333';
-            ctx.fillRect(barX, barY, barW, barH);
+            const barW = e.size, barH = 4, barX = e.x - barW / 2, barY = e.y - e.size - 10;
+            ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2);
+            ctx.fillStyle = '#1a2330'; ctx.fillRect(barX, barY, barW, barH);
             const pct = Math.max(0, e.hp / e.maxHp);
-            ctx.fillStyle = e.shield > 0 ? '#4a9eff' : '#ff3b30';
+            const hg = ctx.createLinearGradient(barX, 0, barX + barW, 0);
+            hg.addColorStop(0, '#ff4d4d'); hg.addColorStop(1, '#ff9f0a');
+            ctx.fillStyle = e.shield > 0 ? '#4a9eff' : hg;
             ctx.fillRect(barX, barY, barW * pct, barH);
         }
     }
@@ -1158,50 +1166,43 @@ class TowerArcherGame {
         ctx.translate(p.x, p.y);
         ctx.scale(scale, scale);
         if (p.type === 'coin') {
+            ctx.shadowColor = '#ffd700'; ctx.shadowBlur = 10;
             ctx.fillStyle = '#ffd700';
-            ctx.beginPath();
-            ctx.arc(0, 0, 7, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = '#b8860b';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-            ctx.fillStyle = '#b8860b';
-            ctx.font = 'bold 10px Inter';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
+            ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0; ctx.strokeStyle = '#b8860b'; ctx.lineWidth = 1.5; ctx.stroke();
+            ctx.fillStyle = '#b8860b'; ctx.font = 'bold 11px Inter'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
             ctx.fillText('$', 0, 0);
         } else if (p.type === 'arrow') {
+            ctx.shadowColor = '#ff6b35'; ctx.shadowBlur = 8;
             ctx.fillStyle = '#ff6b35';
             ctx.beginPath();
             for (let i = 0; i < 5; i++) {
                 const a = (i / 5) * Math.PI * 2 - Math.PI / 2;
                 const a2 = a + Math.PI / 5;
-                ctx.lineTo(Math.cos(a) * 8, Math.sin(a) * 8);
-                ctx.lineTo(Math.cos(a2) * 4, Math.sin(a2) * 4);
+                ctx.lineTo(Math.cos(a) * 9, Math.sin(a) * 9);
+                ctx.lineTo(Math.cos(a2) * 4.5, Math.sin(a2) * 4.5);
             }
-            ctx.closePath();
-            ctx.fill();
+            ctx.closePath(); ctx.fill();
         } else if (p.type === 'energy') {
+            ctx.shadowColor = '#6ad7ff'; ctx.shadowBlur = 12;
             ctx.fillStyle = '#3b82f6';
-            ctx.beginPath();
-            ctx.arc(0, 0, 8, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.fillStyle = '#fff';
-            ctx.font = 'bold 10px Inter';
-            ctx.textAlign = 'center';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('⚡', 0, 0);
+            ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Inter';
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⚡', 0, 0);
         }
         ctx.restore();
     }
 
     drawParticle(ctx, p) {
-        const alpha = p.life / p.maxLife;
+        const alpha = Math.max(0, p.life / p.maxLife);
         ctx.globalAlpha = alpha;
+        if (p.color && p.color.charAt(0) === '#') {
+            ctx.shadowColor = p.color; ctx.shadowBlur = 6;
+        }
         ctx.fillStyle = p.color;
         ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size * alpha, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, Math.max(1, p.size * alpha), 0, Math.PI * 2);
         ctx.fill();
-        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0; ctx.globalAlpha = 1;
     }
 }
