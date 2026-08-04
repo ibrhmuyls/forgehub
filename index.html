@@ -148,7 +148,9 @@
     <div class="memberbar" id="memberBar" hidden>
       <button class="primary mbtn" id="registerBtn">⚒ Become a member — 1 USDC (one-time)</button>
     </div>
+    <p class="hint" id="gamesHint" hidden></p>
   </section>
+  <p class="hint" id="disconnectHint" hidden>Tap a game to play. Your membership &amp; USDC payments are recorded on-chain.</p>
 
   <div class="sec-head">
     <h2>Why ForgeHub</h2>
@@ -210,25 +212,29 @@
   // Single connect button (hero)
   if ($("connect2")) $("connect2").onclick = connect;
 
+  // null-safe DOM setter helpers
+  const set = (id, prop, val) => { const el = $(id); if (el) el[prop] = val; };
+  const show = (id, val) => { const el = $(id); if (el) el.hidden = !val; };
+
   async function render(addr){
     setWalletUI(addr);
-    const card = $("playerCard");
-    card.hidden = false;
-    $("pAvatar").textContent = "🎮";
-    $("pName").textContent = "Player " + ForgeHub.shortAddr(addr).slice(2,6).toUpperCase();
-    $("pAddr").innerHTML = `<a href="${ForgeHub.EXPLORER_URL}/address/${addr}" target="_blank" rel="noopener">${ForgeHub.shortAddr(addr)} ↗</a>`;
+    show("playerCard", true);
+    set("pAvatar", "textContent", "🎮");
+    set("pName", "textContent", "Player " + ForgeHub.shortAddr(addr).slice(2,6).toUpperCase());
+    set("pAddr", "innerHTML", `<a href="${ForgeHub.EXPLORER_URL}/address/${addr}" target="_blank" rel="noopener">${ForgeHub.shortAddr(addr)} ↗</a>`);
 
     const [stats, bal] = await Promise.all([ForgeHub.getPlayerStats(addr), ForgeHub.getUSDCBalance(addr)]);
-    $("sMember").textContent = stats.member ? "✓" : "—";
-    $("sMember").className = "v" + (stats.member ? " ok" : "");
-    $("sSpent").textContent = stats.spent;
-    $("sBal").textContent = bal;
-    $("sPay").textContent = stats.payments;
+    set("sMember", "textContent", stats.member ? "✓" : "—");
+    set("sMember", "className", "v" + (stats.member ? " ok" : ""));
+    set("sSpent", "textContent", stats.spent);
+    set("sBal", "textContent", bal);
+    set("sPay", "textContent", stats.payments);
 
     if(stats.member){
-      $("memberBar").hidden = true;
-      $("gamesHint").textContent = "4 games ready";
-      $("disconnectHint").hidden = false;
+      show("memberBar", false);
+      set("gamesHint", "textContent", "4 games ready");
+      show("gamesHint", true);
+      show("disconnectHint", true);
       renderGames();
       loadFeed();
     } else {
@@ -238,8 +244,9 @@
         const btn = $("registerBtn");
         if (btn) btn.textContent = "⚒ Become a member (optional) — 1 USDC";
       }
-      $("gamesHint").textContent = "Play any game → your first USDC purchase auto-registers you";
-      $("disconnectHint").hidden = true;
+      set("gamesHint", "textContent", "Play any game → your first USDC purchase auto-registers you");
+      show("gamesHint", true);
+      show("disconnectHint", false);
     }
   }
 
