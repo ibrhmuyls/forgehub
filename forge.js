@@ -403,9 +403,9 @@ function toggleWalletMenu(){
 // ─── Boot ──────────────────────────────────────────────────
 function ensureStyles(){
   if (!document.getElementById("forge-ui-css")){
-    const depth = (location.pathname.match(/\/games\//g) || []).length + (location.pathname.endsWith("/") && location.pathname.includes("/games/") ? 1 : 0);
-    // pages in /games/X/ need ../../ , pages in /games/X.html need ../
-    const prefix = location.pathname.split("/games/")[1].includes("/") ? "../../" : "../";
+    const inGame = location.pathname.includes("/games/");
+    // pages in /games/X/ need ../../ ; pages in /games/X.html need ../ ; root needs ""
+    const prefix = !inGame ? "" : (location.pathname.split("/games/")[1] || "").includes("/") ? "../../" : "../";
     const l = document.createElement("link");
     l.id = "forge-ui-css"; l.rel = "stylesheet";
     l.href = prefix + "forge-ui.css";
@@ -415,7 +415,7 @@ function ensureStyles(){
 function ensureBackButton(){
   const inGame = location.pathname.includes("/games/");
   if (inGame && !document.getElementById("fhBack")){
-    const prefix = location.pathname.split("/games/")[1].includes("/") ? "../../" : "../";
+    const prefix = (location.pathname.split("/games/")[1] || "").includes("/") ? "../../" : "../";
     const a = document.createElement("a");
     a.id = "fhBack"; a.className = "fh-back"; a.href = prefix + "index.html";
     a.innerHTML = "← Back to ForgeHub";
