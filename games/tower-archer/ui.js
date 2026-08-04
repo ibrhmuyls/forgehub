@@ -125,8 +125,12 @@ class GameUI {
 
     async gateMember() {
         if (typeof ForgeHub === 'undefined') return true;
-        const ok = await ForgeHub.requireMember();
-        return ok;
+        try {
+            return await ForgeHub.requireMember();
+        } catch (e) {
+            ForgeHub.notify(e.message || String(e), "error");
+            return false;
+        }
     }
 }
 

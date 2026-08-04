@@ -426,6 +426,12 @@ function bootForge(){
   ensureStyles();
   buildNav();
   ensureBackButton();
+  // Swallow stray rejections (e.g. user closing wallet popup) so they never surface as phantom errors.
+  window.addEventListener("unhandledrejection", (e) => {
+    const m = (e.reason && (e.reason.message || e.reason)) + "";
+    if (!/4001|User rejected|No browser wallet/i.test(m)) console.warn("ForgeHub unhandled:", m.slice(0,120));
+    e.preventDefault && e.preventDefault();
+  });
   if (window.ethereum){
     window.ethereum.request({ method: "eth_accounts" })
       .then(accs => { if (accs && accs.length) return connectWallet().then(refreshBalance).then(renderNav); })
