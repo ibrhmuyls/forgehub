@@ -24,24 +24,24 @@
 </style>
 </head>
 <body>
-<main>
-  <div id="gate" class="card" hidden></div>
+<main class="fh-main">
+  <div id="gate" class="card panel" hidden></div>
   <div id="play" hidden>
     <div class="muted">Power forged</div>
     <div class="stat" id="power">0</div>
     <div class="anvil" id="anvil" title="Click to forge!">🔨</div>
     <div class="muted">Per click: <span id="perClick">1</span></div>
 
-    <div class="card">
+    <div class="panel card">
       <h3 style="margin-top:0">On-chain upgrades</h3>
       <p class="muted">Each upgrade is a real 0.1 USDC (testnet) payment on Arc. Stack them for more power per click.</p>
       <div class="upg">
         <div class="info"><b>⚒ Hammer V2</b><span>Double your per-click power.</span></div>
-        <button class="primary" id="upgradeBtn">0.1 USDC</button>
+        <button class="primary btn" id="upgradeBtn">0.1 USDC</button>
       </div>
       <div class="upg">
         <div class="info"><b>💎 Power Gem</b><span>+1 per click (stacks with hammer).</span></div>
-        <button class="primary" id="gemBtn">0.1 USDC</button>
+        <button class="primary btn" id="gemBtn">0.1 USDC</button>
       </div>
       <div id="upgStatus" class="muted" style="margin-top:8px"></div>
     </div>
@@ -93,11 +93,11 @@
   async function buy(itemId, mark) {
     const btn = itemId === "hammer-v2" ? $("upgradeBtn") : $("gemBtn");
     btn.disabled = true;
-    try {
-      await ForgeHub.pay(GAME_ID, itemId, "0.1");
-      mark(); applyUpgrades();
-      ForgeHub.notify("Upgrade bought! Per-click power is now " + perClick + ".", "success");
-    } catch (e) { ForgeHub.notify(e.message || String(e), "error"); btn.disabled = (itemId==="hammer-v2")?hammer:gem; }
+    const ok = await ForgeHub.txFlow({
+      gameId: GAME_ID, itemId, amountUSDC: "0.1", label: "Forge upgrade — 0.1 USDC",
+      onConfirmed: () => { mark(); applyUpgrades(); ForgeHub.recordScore(GAME_ID, power); ForgeHub.notify("Upgrade bought! Per-click power is now " + perClick + ".", "success"); }
+    });
+    if (!ok) { btn.disabled = (itemId === "hammer-v2") ? hammer : gem; }
   }
 
   init();

@@ -354,12 +354,12 @@
   async function buySupernova() {
     try {
       if (typeof ForgeHub === "undefined") { alert("Cüzdan yüklenemedi."); return; }
-      const ok = await ForgeHub.requireMember(); if (!ok) return;
-      await ForgeHub.pay("star-catcher", "supernova", "2");
-      window.__supernovaCharged = true;
-      ForgeHub.notify("Supernova yüklendi! Oyun başlayınca aktif olur.", "success");
+      const ok = await ForgeHub.txFlow({
+        gameId: "star-catcher", itemId: "supernova", amountUSDC: "2", label: "Supernova — 2 USDC",
+        onConfirmed: () => { window.__supernovaCharged = true; ForgeHub.notify("Supernova yüklendi! Oyun başlayınca aktif olur.", "success"); }
+      });
       const b = document.getElementById("superBtn");
-      if (b) { b.textContent = "✅ Supernova ready"; b.disabled = true; }
+      if (ok && b) { b.textContent = "✅ Supernova ready"; b.disabled = true; }
     } catch (e) { ForgeHub.notify("Ödeme başarısız: " + (e.message || e).slice(0, 60), "error"); }
   }
   function triggerSupernova() {
@@ -372,12 +372,12 @@
   async function buyShieldBoost() {
     try {
       if (typeof ForgeHub === "undefined") { alert("Cüzdan yüklenemedi."); return; }
-      const ok = await ForgeHub.requireMember(); if (!ok) return;
-      await ForgeHub.pay("star-catcher", "shield-boost", "0.1");
-      window.__shieldBoost = true;
-      ForgeHub.notify("Shield Boost hazır! Oyunu başlatınca aktif olur.", "success");
+      const ok = await ForgeHub.txFlow({
+        gameId: "star-catcher", itemId: "shield-boost", amountUSDC: "0.1", label: "Shield Boost — 0.1 USDC",
+        onConfirmed: () => { window.__shieldBoost = true; ForgeHub.notify("Shield Boost hazır! Oyunu başlatınca aktif olur.", "success"); }
+      });
       const b = document.getElementById("shieldBoostBtn");
-      if (b) { b.textContent = "✅ Shield Boost ready"; b.disabled = true; }
+      if (ok && b) { b.textContent = "✅ Shield Boost ready"; b.disabled = true; }
     } catch (e) { ForgeHub.notify("Ödeme başarısız: " + (e.message || e).slice(0, 60), "error"); }
   }
 
@@ -404,14 +404,11 @@
     lb.push({ name, score, combo: bestCombo });
     lb.sort((a, b) => b.score - a.score);
     saveLeaderboard(lb); renderLeaderboard();
-    gameOverScreen.classList.remove("hidden"); muteBtn.classList.remove("show");
-    // On-chain: record best score (free entry; paid upgrades are separate)
-    if (typeof ForgeHub !== "undefined" && ForgeHub.address && isBest) {
-      ForgeHub.pay("star-catcher", "best-" + score, "0")
-        .then(() => ForgeHub.notify("Skor zincire kaydedildi: " + score, "success"))
-        .catch(() => {});
+    // On-chain-style record: store real score in the platform ledger (no fake 0-value tx)
+    if (typeof ForgeHub !== "undefined") {
+      ForgeHub.recordScore("star-catcher", score, { combo: bestCombo });
     }
-  }
+    gameOverScreen.classList.remove("hidden"); muteBtn.classList.remove("show");
 
   startBtn.addEventListener("click", async () => {
     if (window.__supernovaCharged) { supernova = 0.1; window.__supernovaCharged = false; }

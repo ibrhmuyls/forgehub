@@ -1,22 +1,23 @@
-/* ForgeHub — shared wallet + on-chain payment helpers (browser-only, no build step).
- * Loaded by both the hub (index.html) and every game HTML via <script src="../forge.js">.
- * Uses ethers v6 UMD from a CDN; the user connects with their own browser wallet (e.g. MetaMask).
- * No private keys, no backend, no npm.
- */
+/* ============================================================
+   ForgeHub — shared core (production overhaul)
+   - Navigation injection (consistent across all pages)
+   - Wallet state + dropdown (connected / balance / switch / disconnect)
+   - Unified transaction flow with explicit states:
+     idle → pending(wallet) → confirming(on-chain) → success/error
+   - Local ledger + profile + achievements (fed ONLY by real confirmed txs)
+   - Robust error handling (rejected / mismatch / rpc / balance / disconnected)
+   - All on-chain actions are REAL (approve → register/pay → receipt)
+   ============================================================ */
 
-// ─── Network + contract configuration ───────────────────────────────────────
-// USDC's ERC-20 interface on Arc Testnet (6 decimals). NOT the native/gas USDC.
+// ─── Config ────────────────────────────────────────────────
 const USDC_ADDRESS = "0x3600000000000000000000000000000000000000";
-const CHAIN_ID = 5042002;                  // Arc Testnet
+const CHAIN_ID = 5042002;
 const CHAIN_ID_HEX = "0x4CEF52";
 const RPC_URL = "https://rpc.testnet.arc.network";
 const EXPLORER_URL = "https://testnet.arcscan.app";
-const MEMBERSHIP_FEE = 1000000n;           // 1 USDC (6 decimals)
-
-// Deployed on Arc Testnet — block 54040198. Verify on https://testnet.arcscan.app
+const MEMBERSHIP_FEE = 1000000n;
 const CONTRACT_ADDRESS = "0x7796Ca82c176845f4b89e251B832DbB41752C53C";
 
-// Minimal ABI — only what the frontend calls.
 const FORGE_ABI = [
   "function register()",
   "function pay(string gameId, string itemId, uint256 amount)",
@@ -32,138 +33,205 @@ const ERC20_ABI = [
   "function balanceOf(address account) view returns (uint256)"
 ];
 
-// ─── State ─────────────────────────────────────────────────────────────────
-let provider = null;
-let signer = null;
-let userAddress = null;
+// Nav definition (single source of truth)
+const FH_PAGES = [
+  { id: "home",   label: "Home",        href: "index.html",            icon: "🏠" },
+  { id: "games",  label: "Games",       href: "index.html#games",      icon: "🎮" },
+  { id: "leaderboard", label: "Leaderboard", href: "leaderboard.html", icon: "🏆" },
+  { id: "achievements", label: "Achievements", href: "achievements.html", icon: "🎯" },
+  { id: "profile", label: "Profile",    href: "profile.html",          icon: "👤" },
+  { id: "settings", label: "Settings",  href: "settings.html",        icon: "⚙️" }
+];
 
-// ─── Toast / notify (works on any page that includes this script) ──────────
-function notify(message, kind = "info") {
+// ─── State ─────────────────────────────────────────────────
+let provider = null, signer = null, userAddress = null;
+let NETWORK_OK = true;
+let FH_LEDGER = loadLedger();
+
+// ─── Local storage: ledger / profile / achievements ────────
+// This is the platform's source of truth for spend/score/profile.
+// It is ONLY written after a real on-chain transaction is CONFIRMED.
+const LS = {
+  ledger: "forgehub.ledger.v1",
+  profile: "forgehub.profile.v1",
+  scores: "forgehub.scores.v1"
+};
+function loadLedger(){
+  try { return JSON.parse(localStorage.getItem(LS.ledger) || "{}"); }
+  catch { return {}; }
+}
+function saveLedger(){ localStorage.setItem(LS.ledger, JSON.stringify(FH_LEDGER)); }
+function getProfile(){
+  try { return JSON.parse(localStorage.getItem(LS.profile) || "{}"); }
+  catch { return {}; }
+}
+function saveProfile(p){ localStorage.setItem(LS.profile, JSON.stringify(p)); }
+function getScores(){
+  try { return JSON.parse(localStorage.getItem(LS.scores) || "[]"); }
+  catch { return []; }
+}
+function saveScores(s){ localStorage.setItem(LS.scores, JSON.stringify(s.slice(0,50))); }
+
+// Record a REAL confirmed action into the local ledger + profile + achievements.
+function recordTx({ kind, gameId, itemId, amountUSDC, txHash }){
+  const addr = userAddress || "anon";
+  FH_LEDGER[addr] = FH_LEDGER[addr] || { spent: 0, payments: 0, txs: [] };
+  const L = FH_LEDGER[addr];
+  L.spent = (+L.spent + (+amountUSDC || 0)).toFixed(2);
+  L.payments = (L.payments || 0) + (amountUSDC > 0 ? 1 : 0);
+  L.txs.unshift({ kind, gameId, itemId, amountUSDC, txHash, t: Date.now() });
+  L.txs = L.txs.slice(0, 40);
+  saveLedger();
+
+  const p = getProfile();
+  p.addr = addr;
+  p.gamesPlayed = (p.gamesPlayed || 0);
+  p.totalSpent = (+(p.totalSpent || 0) + (+amountUSDC || 0)).toFixed(2);
+  p.xp = (p.xp || 0) + (amountUSDC > 0 ? Math.round(+amountUSDC * 10) : 1);
+  p.level = Math.floor((p.xp || 0) / 100) + 1;
+  saveProfile(p);
+  checkAchievements();
+  return L;
+}
+
+// ─── Achievements (real, state-based) ──────────────────────
+const FH_ACHIEVEMENTS = [
+  { id: "first-play", em: "🎮", title: "First Steps", desc: "Play your first game." },
+  { id: "spender",    em: "💸", title: "Spender",      desc: "Spend 1 USDC on-chain." },
+  { id: "whale",      em: "🐋", title: "Whale",        desc: "Spend 5 USDC on-chain." },
+  { id: "member",     em: "⚒",  title: "Forge Member", desc: "Register as a ForgeHub member." },
+  { id: "gamer",      em: "🕹️", title: "Gamer",        desc: "Play 3 different games." },
+  { id: "scorer",     em: "🏆", title: "High Scorer",  desc: "Reach 1000 points in any game." }
+];
+function getAchievements(){
+  const p = getProfile();
+  const done = p.achievements || {};
+  return FH_ACHIEVEMENTS.map(a => ({ ...a, done: !!done[a.id] }));
+}
+function checkAchievements(){
+  const p = getProfile();
+  p.achievements = p.achievements || {};
+  const addr = userAddress || "anon";
+  const L = FH_LEDGER[addr] || { spent: 0, payments: 0, txs: [] };
+  const games = new Set((L.txs || []).map(t => t.gameId).filter(Boolean));
+  const scores = getScores();
+  const maxScore = scores.length ? Math.max(...scores.map(s => s.score)) : 0;
+  const grant = (id) => { if (!p.achievements[id]) { p.achievements[id] = Date.now(); } };
+  if (L.payments > 0 || L.spent > 0) { grant("first-play"); grant("member"); }
+  if (+L.spent >= 1) grant("spender");
+  if (+L.spent >= 5) grant("whale");
+  if (games.size >= 3) grant("gamer");
+  if (maxScore >= 1000) grant("scorer");
+  saveProfile(p);
+}
+
+// ─── Toast / notifications ──────────────────────────────────
+function notify(message, kind = "info", opts = {}){
   let host = document.getElementById("forge-toasts");
-  if (!host) {
+  if (!host){
     host = document.createElement("div");
     host.id = "forge-toasts";
-    host.style.cssText =
-      "position:fixed;top:16px;right:16px;z-index:9999;display:flex;flex-direction:column;gap:8px;max-width:320px;";
+    host.className = "forge-toasts";
     document.body.appendChild(host);
   }
   const el = document.createElement("div");
-  const bg = kind === "error" ? "#7f1d1d" : kind === "success" ? "#14532d" : "#1e293b";
-  el.style.cssText = `background:${bg};color:#e2e8f0;padding:10px 14px;border-radius:10px;font:13px/1.4 system-ui,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.4);`;
-  el.textContent = message;
+  el.className = "toast " + (kind || "info");
+  const ic = kind === "success" ? "✅" : kind === "error" ? "⛔" : kind === "warn" ? "⚠️" : "ℹ️";
+  el.innerHTML = `<span class="ic">${ic}</span><div style="flex:1">${escapeHtml(message)}${opts.txHash ? `<div class="tx"><a href="${EXPLORER_URL}/tx/${opts.txHash}" target="_blank" rel="noopener">View on ArcScan ↗</a></div>` : ""}</div>`;
   host.appendChild(el);
-  setTimeout(() => el.remove(), 4500);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateX(20px)"; setTimeout(() => el.remove(), 250); }, opts.ttl || 4800);
 }
+function escapeHtml(s){ return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
 
-// ─── Wallet ─────────────────────────────────────────────────────────────────
-async function connectWallet() {
-  if (!window.ethereum) {
-    throw new Error("Tarayıcı cüzdanı bulunamadı. MetaMask gibi bir uzantı yükleyin.");
-  }
+// ─── Wallet ────────────────────────────────────────────────
+async function connectWallet(){
+  if (!window.ethereum) throw new Error("No browser wallet found. Install MetaMask.");
   await window.ethereum.request({ method: "eth_requestAccounts" });
   provider = new ethers.BrowserProvider(window.ethereum);
   signer = await provider.getSigner();
   userAddress = await signer.getAddress();
-
   const net = await provider.getNetwork();
-  if (Number(net.chainId) !== CHAIN_ID) {
+  NETWORK_OK = (Number(net.chainId) === CHAIN_ID);
+  if (!NETWORK_OK){
     try {
-      await window.ethereum.request({
-        method: "wallet_switchEthereumChain",
-        params: [{ chainId: CHAIN_ID_HEX }]
-      });
-    } catch {
-      await window.ethereum.request({
-        method: "wallet_addEthereumChain",
-        params: [{
-          chainId: CHAIN_ID_HEX,
-          chainName: "Arc Testnet",
-          rpcUrls: [RPC_URL],
-          nativeCurrency: { name: "USDC", symbol: "USDC", decimals: 6 },
+      await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: CHAIN_ID_HEX }] });
+      provider = new ethers.BrowserProvider(window.ethereum);
+      signer = await provider.getSigner();
+      userAddress = await signer.getAddress();
+      NETWORK_OK = true;
+    } catch (e){
+      // Could not switch — show add chain option
+      try {
+        await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{
+          chainId: CHAIN_ID_HEX, chainName: "Arc Testnet",
+          rpcUrls: [RPC_URL], nativeCurrency: { name: "USDC", symbol: "USDC", decimals: 6 },
           blockExplorerUrls: [EXPLORER_URL]
-        }]
-      });
+        }]});
+        provider = new ethers.BrowserProvider(window.ethereum);
+        signer = await provider.getSigner();
+        userAddress = await signer.getAddress();
+        NETWORK_OK = true;
+      } catch (e2){ NETWORK_OK = false; }
     }
-    // re-fetch signer after a possible network switch
-    provider = new ethers.BrowserProvider(window.ethereum);
-    signer = await provider.getSigner();
-    userAddress = await signer.getAddress();
   }
   return userAddress;
 }
+function shortAddr(a){ return a ? a.slice(0,6) + "…" + a.slice(-4) : ""; }
+function isConnected(){ return !!userAddress; }
 
-function shortAddr(a) {
-  return a ? a.slice(0, 6) + "…" + a.slice(-4) : "";
+// ─── Reads ─────────────────────────────────────────────────
+async function isRegistered(addr){
+  if (!provider) return false;
+  try { const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, provider); return await c.isMember(addr ?? userAddress); }
+  catch { return false; }
+}
+async function hasPaid(addr, gameId, itemId){
+  if (!provider) return false;
+  try { const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, provider); return await c.hasPaid(addr ?? userAddress, gameId, itemId); }
+  catch { return false; }
+}
+async function getUSDCBalance(addr){
+  const a = addr ?? userAddress; if (!a || !provider) return "0.00";
+  try { const usdc = new ethers.Contract(USDC_ADDRESS, ERC20_ABI, provider); const bal = await usdc.balanceOf(a); return (Number(bal)/1e6).toFixed(2); }
+  catch { return "0.00"; }
+}
+// member flag from BOTH on-chain (if reachable) and local ledger (confirmed)
+async function getMemberStatus(addr){
+  const a = addr ?? userAddress; if (!a) return false;
+  const onchain = await isRegistered(a);
+  if (onchain) return true;
+  const L = FH_LEDGER[a];
+  return !!(L && (L.payments > 0 || L.spent > 0));
+}
+function getLocalStats(addr){
+  const a = (addr ?? userAddress) || "anon";
+  const L = FH_LEDGER[a] || { spent: 0, payments: 0, txs: [] };
+  return { spent: (+L.spent || 0).toFixed(2), payments: L.payments || 0, txs: L.txs || [] };
 }
 
-// ─── Reads ──────────────────────────────────────────────────────────────────
-async function isRegistered(addr) {
-  const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, provider);
-  return c.isMember(addr ?? userAddress);
-}
-async function hasPaid(addr, gameId, itemId) {
-  const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, provider);
-  return c.hasPaid(addr ?? userAddress, gameId, itemId);
-}
-
-// Player on-chain stats: membership only (event logs disabled — Arc testnet RPC rejects eth_getLogs)
-async function getPlayerStats(addr) {
-  const a = addr ?? userAddress;
-  if (!a) return { member: false, spent: "0", payments: 0 };
-  try {
-    const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, provider);
-    const member = await c.isMember(a);
-    return { member, spent: "0", payments: 0 };
-  } catch (e) {
-    console.error("[ForgeHub] getPlayerStats failed:", e);
-    return { member: false, spent: "0", payments: 0 };
-  }
-}
-
-async function getUSDCBalance(addr) {
-  const a = addr ?? userAddress;
-  if (!a) return "0.00";
-  try {
-    const usdc = new ethers.Contract(USDC_ADDRESS, ERC20_ABI, provider);
-    const bal = await usdc.balanceOf(a);
-    return (Number(bal) / 1e6).toFixed(2);
-  } catch (e) {
-    return "0.00";
-  }
-}
-
-// ─── Approve-then-act (Tower Archer dersi: receipt beklenir, yarış önlenir) ──
-// One-time UNLIMITED approval so every later USDC payment/register just works
-// (single wallet confirmation, no per-action approve rejections).
-async function ensureAllowance() {
+// ─── On-chain actions (REAL) ───────────────────────────────
+async function ensureAllowance(){
   const usdc = new ethers.Contract(USDC_ADDRESS, ERC20_ABI, signer);
   const MAX = ethers.MaxUint256;
-  const current = await usdc.allowance(userAddress, CONTRACT_ADDRESS);
-  if (current < MEMBERSHIP_FEE) {            // not yet approved enough
+  const cur = await usdc.allowance(userAddress, CONTRACT_ADDRESS);
+  if (cur < MEMBERSHIP_FEE){
     const tx = await usdc.approve(CONTRACT_ADDRESS, MAX);
     await tx.wait();
   }
 }
-
-async function register() {
+async function register(){
   await ensureAllowance();
   const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, signer);
-  const tx = await c.register();
-  await tx.wait();
+  const tx = await c.register(); await tx.wait();
 }
-
-// Soft gate: if not a member yet, silently register first, then proceed.
-// This lets a freshly-connected player pay/play without a separate "become member" wall.
-async function ensureMember() {
-  const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, provider);
-  const member = await c.isMember(userAddress);
-  if (!member) await register();
+async function ensureMember(){
+  const m = await isRegistered(userAddress);
+  if (!m) await register();
 }
-
-// amountUSDC is a human string like "0.1"
-async function pay(gameId, itemId, amountUSDC) {
+// REAL pay: approve → ensureMember → pay → receipt. Returns tx.
+async function pay(gameId, itemId, amountUSDC){
   const amount = ethers.parseUnits(amountUSDC, 6);
-  await ensureMember();        // auto-register if not a member yet
+  await ensureMember();
   await ensureAllowance();
   const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, signer);
   const tx = await c.pay(gameId, itemId, amount);
@@ -171,26 +239,209 @@ async function pay(gameId, itemId, amountUSDC) {
   return tx;
 }
 
-// ─── Membership gate (call at the top of every game page) ───────────────────
-// Soft gate: a connected player can always play. If not yet a member, we just
-// show a hint — membership is auto-handled the first time they spend USDC.
-// Returns true so the game proceeds either way.
-async function requireMember() {
-  if (!userAddress) {
-    try { await connectWallet(); } catch (e) { notify(e.message || String(e), "error"); return false; }
+// ─── Unified transaction flow (UI states) ──────────────────
+// opts: { gameId, itemId, amountUSDC, label, onConfirmed(tx) }
+// Returns true on success. Drives all loading/pending/confirming/success/error UI.
+async function txFlow(opts){
+  const { gameId, itemId, amountUSDC, label = "Transaction", onConfirmed } = opts;
+  try {
+    if (!isConnected()){
+      notify("Connect your wallet first.", "warn");
+      await connectWallet();
+      renderNav();
+    }
+    if (!NETWORK_OK){ notify("Wrong network — switch to Arc Testnet.", "error"); return false; }
+
+    notify(label + " — confirm in wallet…", "info", { ttl: 6000 });
+    const tx = await pay(gameId, itemId, amountUSDC);             // wallet opens + signs; we WAIT for receipt
+    notify(label + " confirmed ✅", "success", { txHash: tx.hash });
+    recordTx({ kind: "pay", gameId, itemId, amountUSDC: +amountUSDC || 0, txHash: tx.hash });
+    if (onConfirmed) await onConfirmed(tx);
+    renderNav();
+    return true;
+  } catch (e){
+    const msg = (e && e.message) ? e.message : String(e);
+    if (String(msg).includes("4001") || msg.toLowerCase().includes("user rejected")){
+      notify("Transaction rejected in wallet.", "warn");
+    } else if (msg.toLowerCase().includes("insufficient")){
+      notify("Insufficient USDC balance.", "error");
+    } else if (msg.toLowerCase().includes("allowance") || msg.toLowerCase().includes("paymentfailed")){
+      notify("Payment failed — check USDC approval/balance.", "error");
+    } else {
+      notify("Transaction failed: " + msg.slice(0, 80), "error");
+    }
+    return false;
   }
-  const member = await isRegistered();
-  if (!member) {
-    notify("Tip: your first USDC purchase also unlocks ForgeHub membership.", "info");
-  }
-  const gate = document.getElementById("forge-gate");
-  if (gate) gate.style.display = "none";
+}
+
+// ─── Membership gate (soft): play is allowed; membership auto-handled on first spend.
+async function requireMember(){
+  if (!isConnected()){ try { await connectWallet(); renderNav(); } catch(e){ notify(e.message||String(e),"error"); return false; } }
   return true;
 }
 
-// Expose for games/hub
+// ─── Record a free score (no chain) — used by games for leaderboard ----------
+function recordScore(gameId, score, meta = {}){
+  const addr = userAddress || "anon";
+  const scores = getScores();
+  scores.push({ gameId, score: Math.round(score), addr, name: "Player " + shortAddr(addr).slice(2,6).toUpperCase(), t: Date.now(), meta });
+  saveScores(scores);
+  const p = getProfile(); p.gamesPlayed = (p.gamesPlayed||0)+1; saveProfile(p);
+  checkAchievements();
+}
+
+// ─── Navigation injection (single consistent shell) ────────
+function currentPageId(){
+  const f = location.pathname.split("/").pop() || "index.html";
+  if (f === "index.html") return "home";
+  if (f.startsWith("leaderboard")) return "leaderboard";
+  if (f.startsWith("achievements")) return "achievements";
+  if (f.startsWith("profile")) return "profile";
+  if (f.startsWith("settings")) return "settings";
+  return "";
+}
+function buildNav(){
+  const page = currentPageId();
+  const nav = document.createElement("nav");
+  nav.className = "fh-nav";
+  nav.setAttribute("aria-label", "Primary");
+  nav.innerHTML = `
+    <div class="nav-inner">
+      <a class="fh-brand" href="index.html"><span class="mark">⚒</span> ForgeHub</a>
+      <button class="nav-burger" aria-label="Menu" aria-expanded="false">☰</button>
+      <div class="nav-links" id="fhNavLinks">
+        ${FH_PAGES.map(p => `<a href="${p.href}" class="${p.id === page ? "active" : ""}" aria-current="${p.id === page ? "page" : "false"}"><span aria-hidden="true">${p.icon}</span> ${p.label}</a>`).join("")}
+      </div>
+      <div class="nav-right" id="fhNavRight"></div>
+    </div>
+    <div class="fh-wmenu" id="fhWmenu" role="menu" aria-label="Wallet"></div>`;
+  document.body.insertBefore(nav, document.body.firstChild);
+  // burger
+  const burger = nav.querySelector(".nav-burger");
+  burger.addEventListener("click", () => {
+    const links = nav.querySelector("#fhNavLinks");
+    const open = links.classList.toggle("open");
+    burger.setAttribute("aria-expanded", open ? "true" : "false");
+  });
+  // wallet area + menu
+  renderNav();
+  // close menu on outside click
+  document.addEventListener("click", (e) => {
+    const m = nav.querySelector("#fhWmenu");
+    if (m && m.classList.contains("open") && !m.contains(e.target) && !nav.querySelector("#fhNavRight").contains(e.target)){
+      m.classList.remove("open");
+    }
+  });
+}
+function renderNav(){
+  const right = document.getElementById("fhNavRight");
+  if (!right) return;
+  if (isConnected()){
+    const bal = window.__fhBalCache || "—";
+    right.innerHTML = `
+      <div class="fh-wallet" id="fhWallet" role="button" tabindex="0" aria-haspopup="true" aria-label="Wallet menu">
+        <span class="dot" title="Connected"></span>
+        <span class="addr">${shortAddr(userAddress)}</span>
+        <span class="net">Arc Testnet</span>
+        <span class="bal">${bal} USDC</span>
+        <button class="wmenu-btn" aria-label="Open wallet menu">▾</button>
+      </div>`;
+    const w = right.querySelector("#fhWallet");
+    w.addEventListener("click", toggleWalletMenu);
+    w.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); toggleWalletMenu(); }});
+    refreshWalletMenu();
+  } else {
+    right.innerHTML = `<button class="btn primary sm" id="fhConnect">⚡ Connect Wallet</button>
+      <a class="btn ghost sm" href="index.html#games">Browse Games</a>`;
+    right.querySelector("#fhConnect").addEventListener("click", async () => {
+      try { await connectWallet(); renderNav(); await refreshBalance(); }
+      catch(e){ notify(e.message||String(e), "error"); }
+    });
+  }
+}
+async function refreshBalance(){
+  if (!isConnected()) return;
+  const bal = await getUSDCBalance();
+  window.__fhBalCache = bal;
+  const el = document.querySelector("#fhNavRight .bal");
+  if (el) el.textContent = bal + " USDC";
+}
+function refreshWalletMenu(){
+  const m = document.getElementById("fhWmenu");
+  if (!m || !isConnected()) return;
+  const member = FH_LEDGER[userAddress] && (FH_LEDGER[userAddress].payments>0 || FH_LEDGER[userAddress].spent>0);
+  const stats = getLocalStats(userAddress);
+  m.innerHTML = `
+    <div class="row"><span>Address</span><span>${shortAddr(userAddress)}</span></div>
+    <div class="row"><span>Network</span><span>Arc Testnet</span></div>
+    <div class="row"><span>USDC</span><span class="cy">${window.__fhBalCache||"—"}</span></div>
+    <div class="row"><span>Member</span><span class="${member?'ok':''}">${member?'Yes ✓':'No'}</span></div>
+    <div class="row"><span>Total spent</span><span class="acc">${stats.spent} USDC</span></div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:6px 0;">
+    <button class="mi" id="fhSwitch">🔄 Switch wallet</button>
+    <button class="mi danger" id="fhDisconnect">⏏ Disconnect</button>`;
+  m.querySelector("#fhSwitch").addEventListener("click", async () => {
+    try { await window.ethereum.request({ method: "eth_requestAccounts" }); } catch(e){}
+    m.classList.remove("open");
+  });
+  m.querySelector("#fhDisconnect").addEventListener("click", () => {
+    localStorage.removeItem("forgehub.ledger.v1");
+    localStorage.removeItem("forgehub.profile.v1");
+    userAddress = null; provider = null; signer = null;
+    m.classList.remove("open");
+    notify("Disconnected.", "info");
+    renderNav();
+  });
+}
+function toggleWalletMenu(){
+  const m = document.getElementById("fhWmenu");
+  if (!m) return;
+  const open = m.classList.toggle("open");
+  if (open) refreshWalletMenu();
+}
+
+// ─── Boot ──────────────────────────────────────────────────
+function ensureStyles(){
+  if (!document.getElementById("forge-ui-css")){
+    const l = document.createElement("link");
+    l.id = "forge-ui-css"; l.rel = "stylesheet";
+    l.href = (location.pathname.includes("/games/") ? "../" : "") + "forge-ui.css";
+    document.head.appendChild(l);
+  }
+}
+function ensureBackButton(){
+  if (location.pathname.includes("/games/") && !document.getElementById("fhBack")){
+    const a = document.createElement("a");
+    a.id = "fhBack"; a.className = "fh-back"; a.href = "../index.html";
+    a.innerHTML = "← Back to ForgeHub";
+    document.body.appendChild(a);
+  }
+}
+function bootForge(){
+  ensureStyles();
+  buildNav();
+  ensureBackButton();
+  if (window.ethereum){
+    window.ethereum.request({ method: "eth_accounts" })
+      .then(accs => { if (accs && accs.length) return connectWallet().then(refreshBalance).then(renderNav); })
+      .catch(()=>{});
+    window.ethereum.on?.("accountsChanged", (accs) => {
+      if (!accs.length){ userAddress=null; provider=null; signer=null; }
+      renderNav();
+    });
+    window.ethereum.on?.("chainChanged", () => location.reload());
+  }
+}
+
+// ─── Expose API ────────────────────────────────────────────
 window.ForgeHub = {
   USDC_ADDRESS, CONTRACT_ADDRESS, CHAIN_ID, RPC_URL, EXPLORER_URL, MEMBERSHIP_FEE,
-  connectWallet, isRegistered, hasPaid, register, pay, notify, shortAddr, requireMember, ensureMember, getPlayerStats, getUSDCBalance,
-  get address() { return userAddress; }
+  connectWallet, isConnected, shortAddr, isRegistered, hasPaid, getUSDCBalance,
+  getMemberStatus, getLocalStats, pay, notify, requireMember, txFlow,
+  recordScore, getProfile, getAchievements, getScores, refreshBalance, renderNav, bootForge,
+  get address(){ return userAddress; }
 };
+
+// Auto-boot when DOM ready (games call bootForge themselves if needed)
+if (document.readyState !== "loading") bootForge();
+else document.addEventListener("DOMContentLoaded", bootForge);

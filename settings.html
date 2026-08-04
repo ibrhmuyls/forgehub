@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Settings — ForgeHub</title>
+</head>
+<body>
+<main class="fh-main">
+  <section class="fh-section" style="margin-top:20px">
+    <div class="fh-sec-head"><h2>⚙ Settings</h2><span class="sub">wallet &amp; local data</span></div>
+    <div class="grid-2">
+      <div class="panel">
+        <h3>🌐 Network</h3>
+        <div class="pt-row"><span class="k">Chain</span><span class="v">Arc Testnet</span></div>
+        <div class="pt-row"><span class="k">Chain ID</span><span class="v" style="font-family:ui-monospace,monospace">5042002</span></div>
+        <div class="pt-row"><span class="k">RPC</span><span class="v">rpc.testnet.arc.network</span></div>
+        <div class="pt-row"><span class="k">USDC</span><span class="v" style="font-family:ui-monospace,monospace">0x3600…0000</span></div>
+        <div class="pt-row"><span class="k">Contract</span><span class="v" style="font-family:ui-monospace,monospace">0x7796…C53C</span></div>
+        <a class="btn ghost sm" style="margin-top:12px" href="https://testnet.arcscan.app/address/0x7796Ca82c176845f4b89e251B832DbB41752C53C" target="_blank" rel="noopener">View contract ↗</a>
+      </div>
+      <div class="panel">
+        <h3>👛 Wallet</h3>
+        <div id="walletBox"><div class="skel" style="height:80px"></div></div>
+      </div>
+    </div>
+    <div class="panel" style="margin-top:18px">
+      <h3>🧹 Local data</h3>
+      <p style="color:var(--mut);font-size:13px;margin-bottom:14px">Your profile, scores and spend history are cached in this browser from real on-chain transactions. On-chain records are permanent and cannot be changed. Resetting only clears this device's local view.</p>
+      <button class="btn danger" id="resetBtn">Clear local profile &amp; history</button>
+    </div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script src="forge.js"></script>
+<script>
+  function renderWallet(){
+    const el = document.getElementById("walletBox");
+    if (!ForgeHub.isConnected()){
+      el.innerHTML = '<div class="pt-empty">No wallet connected.</div><button class="btn primary" id="sConnect" style="margin-top:10px">⚡ Connect Wallet</button>';
+      document.getElementById("sConnect")?.addEventListener("click", async ()=>{ try{await ForgeHub.connectWallet();ForgeHub.refreshBalance();ForgeHub.renderNav();renderWallet();}catch(e){ForgeHub.notify(e.message,"error");} });
+      return;
+    }
+    el.innerHTML = `
+      <div class="pt-row"><span class="k">Address</span><span class="v" style="font-family:ui-monospace,monospace">${ForgeHub.shortAddr(ForgeHub.address)}</span></div>
+      <div class="pt-row"><span class="k">Balance</span><span class="v cy">${window.__fhBalCache||"—"} USDC</span></div>
+      <div style="margin-top:12px;display:flex;gap:10px">
+        <button class="btn ghost sm" id="switchBtn">🔄 Switch</button>
+        <button class="btn danger sm" id="discBtn">⏏ Disconnect</button>
+      </div>`;
+    document.getElementById("switchBtn").addEventListener("click", async ()=>{ try{await window.ethereum.request({method:"eth_requestAccounts"});}catch(e){} });
+    document.getElementById("discBtn").addEventListener("click", ()=>{
+      localStorage.removeItem("forgehub.ledger.v1"); localStorage.removeItem("forgehub.profile.v1");
+      ForgeHub.notify("Local data cleared. (On-chain records remain.)","info");
+      setTimeout(()=>location.reload(), 600);
+    });
+  }
+  renderWallet();
+  document.getElementById("resetBtn").addEventListener("click", ()=>{
+    if (!confirm("Clear local profile, scores and history on this device? On-chain records stay permanent.")) return;
+    localStorage.removeItem("forgehub.ledger.v1"); localStorage.removeItem("forgehub.profile.v1"); localStorage.removeItem("forgehub.scores.v1");
+    ForgeHub.notify("Local data cleared.", "success"); setTimeout(()=>location.reload(), 500);
+  });
+</script>
+</body>
+</html>

@@ -604,33 +604,26 @@ class TowerArcherGame {
         }
 
         this._purchaseLocked = true;
-        window.ui.showNotification('İşlem onayı bekleniyor...');
-
         try {
-            // ForgeHub unified payment: pay(gameId, itemId, amountUSDC).
-            // Approves then pays; waits for receipt before unlocking (no race).
-            await ForgeHub.pay('tower-archer', 'upgrade-' + type, String(cost));
-
-            // 5) Only after on-chain confirmation, update local state.
-            this.upgrades[type] = currentLevel + 1;
-
-            switch (upgrade.effect) {
-                case 'fireRate': this.fireRate += upgrade.value; break;
-                case 'damage': this.damage += upgrade.value; break;
-                case 'pierce': this.pierceCount = Math.min(5, this.pierceCount + upgrade.value); break;
-                case 'arrowCount': this.arrowCount += upgrade.value; break;
-                case 'lives':
-                    this.lives = Math.min(ARC_CONFIG.gameplay.maxLives, this.lives + upgrade.value);
-                    break;
-                case 'energy':
-                    this.maxEnergy += upgrade.value;
-                    this.energy = Math.min(this.energy + 1, this.maxEnergy);
-                    break;
-            }
-
-            this.updateUpgradeButtons();
-            window.ui.showNotification('Satın alındı!');
-            return true;
+            // ForgeHub unified transaction flow: opens wallet, waits for confirmation,
+            // then applies the upgrade effect (no fake/immediate upgrade).
+            const ok = await ForgeHub.txFlow({
+                gameId: 'tower-archer', itemId: 'upgrade-' + type, amountUSDC: String(cost), label: 'Upgrade ' + type + ' — ' + cost + ' USDC',
+                onConfirmed: () => {
+                    this.upgrades[type] = currentLevel + 1;
+                    switch (upgrade.effect) {
+                        case 'fireRate': this.fireRate += upgrade.value; break;
+                        case 'damage': this.damage += upgrade.value; break;
+                        case 'pierce': this.pierceCount = Math.min(5, this.pierceCount + upgrade.value); break;
+                        case 'arrowCount': this.arrowCount += upgrade.value; break;
+                        case 'lives': this.lives = Math.min(ARC_CONFIG.gameplay.maxLives, this.lives + upgrade.value); break;
+                        case 'energy': this.maxEnergy += upgrade.value; this.energy = Math.min(this.energy + 1, this.maxEnergy); break;
+                    }
+                    this.updateUpgradeButtons();
+                    window.ui.showNotification('Satın alındı!');
+                }
+            });
+            return ok;
         } catch (err) {
             const msg = (err && err.message) ? err.message : 'İşlem başarısız';
             if (String(msg).includes('4001') || String(msg).toLowerCase().includes('user rejected')) {
@@ -648,29 +641,22 @@ class TowerArcherGame {
     async purchaseBossRush() {
         if (this._purchaseLocked) { window.ui.showNotification('Önceki işlem bitmeden tekrar deneyin.'); return; }
         if (typeof ForgeHub === 'undefined') { window.ui.showNotification('Cüzdan yüklenemedi.'); return; }
-        const ok = await ForgeHub.requireMember(); if (!ok) return;
         this._purchaseLocked = true;
-        window.ui.showNotification('İşlem onayı bekleniyor...');
         try {
-            await ForgeHub.pay('tower-archer', 'boss-rush', '0.1');
-            // spawn a boss immediately (bonus wave)
-            const boss = {
-                x: this.canvas.width + 60, y: this.canvas.height / 2 - 20,
-                hp: 60 * (1 + (this.stage - 1) * 0.5), maxHp: 60 * (1 + (this.stage - 1) * 0.5),
-                speed: 0.6, score: 500, color: '#ff6b6b', size: 46, name: 'Boss',
-                sprite: 'boss', frozen: 0, angle: 0, shield: 0, slowed: 0
-            };
-            this.enemies.push(boss);
-            window.ui.showNotification('👑 Boss Rush! Güçlü bir boss belirdi (+500 puan)');
-            return true;
-        } catch (err) {
-            const msg = (err && err.message) ? err.message : 'İşlem başarısız';
-            if (String(msg).includes('4001') || String(msg).toLowerCase().includes('user rejected')) {
-                window.ui.showNotification('İşlem reddedildi');
-            } else {
-                window.ui.showNotification('Hata: ' + msg.slice(0, 80));
-            }
-            return false;
+            const ok = await ForgeHub.txFlow({
+                gameId: 'tower-archer', itemId: 'boss-rush', amountUSDC: '0.1', label: 'Boss Rush — 0.1 USDC',
+                onConfirmed: () => {
+                    const boss = {
+                        x: this.canvas.width + 60, y: this.canvas.height / 2 - 20,
+                        hp: 60 * (1 + (this.stage - 1) * 0.5), maxHp: 60 * (1 + (this.stage - 1) * 0.5),
+                        speed: 0.6, score: 500, color: '#ff6b6b', size: 46, name: 'Boss',
+                        sprite: 'boss', frozen: 0, angle: 0, shield: 0, slowed: 0
+                    };
+                    this.enemies.push(boss);
+                    window.ui.showNotification('👑 Boss Rush! Güçlü bir boss belirdi (+500 puan)');
+                }
+            });
+            return ok;
         } finally {
             this._purchaseLocked = false;
         }
@@ -680,30 +666,23 @@ class TowerArcherGame {
     async purchaseRainOfArrows() {
         if (this._purchaseLocked) { window.ui.showNotification('Önceki işlem bitmeden tekrar deneyin.'); return; }
         if (typeof ForgeHub === 'undefined') { window.ui.showNotification('Cüzdan yüklenemedi.'); return; }
-        const ok = await ForgeHub.requireMember(); if (!ok) return;
         this._purchaseLocked = true;
-        window.ui.showNotification('İşlem onayı bekleniyor...');
         try {
-            await ForgeHub.pay('tower-archer', 'rain-of-arrows', '0.2');
-            // Hail of arrows: kill all non-boss enemies, award score per kill
-            let killed = 0;
-            for (const e of this.enemies) {
-                if (e.sprite === 'boss') continue;
-                killed++;
-                this.score += (e.score || 10);
-                if (typeof this.spawnParticles === 'function') this.spawnParticles(e.x, e.y, 8);
-            }
-            this.enemies = this.enemies.filter(e => e.sprite === 'boss');
-            window.ui.showNotification('🏹 Rain of Arrows! ' + killed + ' düşman temizlendi (+' + (killed * 10) + ' puan)');
-            return true;
-        } catch (err) {
-            const msg = (err && err.message) ? err.message : 'İşlem başarısız';
-            if (String(msg).includes('4001') || String(msg).toLowerCase().includes('user rejected')) {
-                window.ui.showNotification('İşlem reddedildi');
-            } else {
-                window.ui.showNotification('Hata: ' + msg.slice(0, 80));
-            }
-            return false;
+            const ok = await ForgeHub.txFlow({
+                gameId: 'tower-archer', itemId: 'rain-of-arrows', amountUSDC: '0.2', label: 'Rain of Arrows — 0.2 USDC',
+                onConfirmed: () => {
+                    let killed = 0;
+                    for (const e of this.enemies) {
+                        if (e.sprite === 'boss') continue;
+                        killed++;
+                        this.score += (e.score || 10);
+                        if (typeof this.spawnParticles === 'function') this.spawnParticles(e.x, e.y, 8);
+                    }
+                    this.enemies = this.enemies.filter(e => e.sprite === 'boss');
+                    window.ui.showNotification('🏹 Rain of Arrows! ' + killed + ' düşman temizlendi (+' + (killed * 10) + ' puan)');
+                }
+            });
+            return ok;
         } finally {
             this._purchaseLocked = false;
         }

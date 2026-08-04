@@ -206,45 +206,42 @@
     // ForgeHub: Golden Lure — 0.1 USDC, boosts next rare-catch chance.
     async function buyGoldenLure(){
       if(typeof ForgeHub==='undefined'){toast('Cüzdan yüklenemedi.');return;}
-      const ok=await ForgeHub.requireMember(); if(!ok)return;
-      try{
-        await ForgeHub.pay('derin-sular','golden-lure','0.1');
-        game.goldenLure=true; save();
-        toast('✨ Altın Çekiş aktif! Nadir av şansın arttı.');
-        openModal('shop');
-      }catch(e){ toast('Ödeme başarısız: '+(e.message||e).slice(0,60)); }
+      const ok=await ForgeHub.txFlow({
+        gameId:'derin-sular',itemId:'golden-lure',amountUSDC:'0.1',label:'Golden Lure — 0.1 USDC',
+        onConfirmed:()=>{ game.goldenLure=true; save(); toast('✨ Altın Çekiş aktif! Nadir av şansın arttı.'); openModal('shop'); }
+      });
+      if(!ok) return;
     }
     // ForgeHub: Mystery Crate — 0.2 USDC loot box: random rare fish + gold bonus.
     async function buyMysteryCrate(){
       if(typeof ForgeHub==='undefined'){toast('Cüzdan yüklenemedi.');return;}
-      const ok=await ForgeHub.requireMember(); if(!ok)return;
-      try{
-        await ForgeHub.pay('derin-sular','mystery-crate','0.2');
-        // Loot: guaranteed rare catch + gold bonus
-        const rare=[{e:'🐉',name:'Ejderha Levreği',id:'dragon',rarity:'legendary',min:8,max:14,base:420,xp:60},
-                    {e:'🦑',name:'Dev Kalamar',id:'kraken',rarity:'legendary',min:6,max:11,base:360,xp:55},
-                    {e:'🐢',name:'İnci Kaplumbağa',id:'pearl',rarity:'epic',min:4,max:7,base:200,xp:35}];
-        const r=rare[(Math.random()*rare.length)|0];
-        const w=+(r.min+Math.random()*(r.max-r.min)).toFixed(2);
-        const val=Math.round(r.base*(1+w/r.max));
-        game.gold+=val; game.collection[r.id]=Math.max(game.collection[r.id]||0,w);
-        game.best={id:r.id,name:r.name,e:r.e,weight:w};
-        toast('🎁 Mystery Crate açıldı: '+r.e+' '+r.name+' '+kg(w)+' (+'+val+' altın)');
-        save(); openModal('shop');
-      }catch(e){ toast('Ödeme başarısız: '+(e.message||e).slice(0,60)); }
+      const ok=await ForgeHub.txFlow({
+        gameId:'derin-sular',itemId:'mystery-crate',amountUSDC:'0.2',label:'Mystery Crate — 0.2 USDC',
+        onConfirmed:()=>{
+          const rare=[{e:'🐉',name:'Ejderha Levreği',id:'dragon',rarity:'legendary',min:8,max:14,base:420,xp:60},
+                      {e:'🦑',name:'Dev Kalamar',id:'kraken',rarity:'legendary',min:6,max:11,base:360,xp:55},
+                      {e:'🐢',name:'İnci Kaplumbağa',id:'pearl',rarity:'epic',min:4,max:7,base:200,xp:35}];
+          const r=rare[(Math.random()*rare.length)|0];
+          const w=+(r.min+Math.random()*(r.max-r.min)).toFixed(2);
+          const val=Math.round(r.base*(1+w/r.max));
+          game.gold+=val; game.collection[r.id]=Math.max(game.collection[r.id]||0,w);
+          game.best={id:r.id,name:r.name,e:r.e,weight:w};
+          toast('🎁 Mystery Crate açıldı: '+r.e+' '+r.name+' '+kg(w)+' (+'+val+' altın)');
+          save(); openModal('shop');
+        }
+      });
+      if(!ok) return;
     }
     // ForgeHub: gear upgrades are paid with USDC on-chain (0.1 USDC each).
     async function upgrade(type){
       if(game[type]>=4){toast('Maksimum seviye.');return;}
       if(typeof ForgeHub==='undefined'){toast('Cüzdan yüklenemedi.');return;}
-      const ok=await ForgeHub.requireMember(); if(!ok)return;
       const label=type==='rod'?'Olta':type==='reel'?'Makara':'Tekne';
-      try{
-        await ForgeHub.pay('derin-sular','gear-'+type,'0.1');
-        game[type]++; save(); updateUI();
-        toast(`${label} geliştirildi! (0.1 USDC)`);
-        openModal('shop');
-      }catch(e){ toast('Ödeme başarısız: '+(e.message||e).slice(0,60)); }
+      const ok=await ForgeHub.txFlow({
+        gameId:'derin-sular',itemId:'gear-'+type,amountUSDC:'0.1',label:label+' — 0.1 USDC',
+        onConfirmed:()=>{ game[type]++; save(); updateUI(); toast(`${label} geliştirildi! (0.1 USDC)`); openModal('shop'); }
+      });
+      if(!ok) return;
     }
     function closeModal(){modalLayer.classList.remove('open');}
     $('#closeModal').onclick=closeModal;modalLayer.addEventListener('click',e=>{if(e.target===modalLayer)closeModal();});$('#journalBtn').onclick=()=>openModal('journal');$('#shopBtn').onclick=()=>openModal('shop');$('#helpBtn').onclick=()=>openModal('help');$('#settingsBtn').onclick=()=>openModal('settings');$('#mapCard').onclick=()=>openModal('map');

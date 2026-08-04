@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Profile — ForgeHub</title>
+</head>
+<body>
+<main class="fh-main">
+  <section class="fh-section" style="margin-top:20px">
+    <div class="fh-sec-head"><h2>👤 Player Profile</h2><a class="btn ghost sm" href="settings.html">⚙ Settings</a></div>
+
+    <div class="grid-2">
+      <!-- Identity + stats -->
+      <div class="stack">
+        <div class="panel" id="idCard"><div class="skel" style="height:120px"></div></div>
+        <div class="stat-tiles" id="statTiles"></div>
+      </div>
+      <!-- Progress + rank -->
+      <div class="stack">
+        <div class="panel">
+          <h3>📈 Level &amp; Experience</h3>
+          <div id="levelBox"><div class="skel" style="height:90px"></div></div>
+        </div>
+        <div class="panel">
+          <h3>🔥 Daily streak</h3>
+          <div id="streakBox"><div class="skel" style="height:60px"></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2" style="margin-top:18px">
+      <div class="panel">
+        <h3>⚒ Owned upgrades</h3>
+        <div id="upgradesBox"><div class="skel" style="height:80px"></div></div>
+      </div>
+      <div class="panel">
+        <h3>🏆 Highest scores</h3>
+        <div id="scoresBox"><div class="skel" style="height:80px"></div></div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h3>🧾 Transaction history</h3>
+      <div id="txBox"><div class="skel" style="height:120px"></div></div>
+    </div>
+
+    <div class="panel" style="margin-top:18px">
+      <h3>🎯 Achievements</h3>
+      <div class="ach-grid" id="achGrid"></div>
+    </div>
+  </section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script src="forge.js"></script>
+<script>
+  async function render(){
+    const connected = ForgeHub.isConnected();
+    const p = ForgeHub.getProfile();
+    const stats = connected ? ForgeHub.getLocalStats(ForgeHub.address) : { spent:"0", payments:0, txs:[] };
+    const member = connected ? await ForgeHub.getMemberStatus(ForgeHub.address) : false;
+
+    // Identity
+    document.getElementById("idCard").innerHTML = connected
+      ? `<div style="display:flex;align-items:center;gap:14px">
+           <div class="avatar" style="width:54px;height:54px;font-size:28px">🎮</div>
+           <div>
+             <div style="font-size:18px;font-weight:800">Player ${ForgeHub.shortAddr(ForgeHub.address).slice(2,6).toUpperCase()}</div>
+             <div style="font-family:ui-monospace,monospace;color:var(--mut)">${ForgeHub.shortAddr(ForgeHub.address)}</div>
+             <div style="margin-top:6px">${member?'<span class="pill ok">⚒ Member</span>':'<span class="pill">Not a member yet</span>'} <span class="pill acc">Arc Testnet</span></div>
+           </div>
+         </div>
+         <div style="margin-top:14px"><a class="btn ghost sm" href="${ForgeHub.EXPLORER_URL}/address/${ForgeHub.address}" target="_blank" rel="noopener">View on ArcScan ↗</a></div>`
+      : `<div class="empty"><div class="em">👤</div>Connect your wallet to view your full profile.<br><br><button class="btn primary" id="pConnect">⚡ Connect Wallet</button></div>`;
+
+    if (!connected){
+      document.getElementById("statTiles").innerHTML = "";
+      document.getElementById("levelBox").innerHTML = '<div class="pt-empty">Connect to see progress.</div>';
+      document.getElementById("streakBox").innerHTML = '<div class="pt-empty">—</div>';
+      document.getElementById("upgradesBox").innerHTML = '<div class="pt-empty">—</div>';
+      document.getElementById("scoresBox").innerHTML = '<div class="pt-empty">—</div>';
+      document.getElementById("txBox").innerHTML = '<div class="pt-empty">—</div>';
+      document.getElementById("achGrid").innerHTML = "";
+      const pc = document.getElementById("pConnect");
+      if (pc) pc.addEventListener("click", async ()=>{ try{await ForgeHub.connectWallet(); ForgeHub.refreshBalance(); ForgeHub.renderNav(); render();}catch(e){ForgeHub.notify(e.message,"error");} });
+      return;
+    }
+
+    // Stat tiles
+    document.getElementById("statTiles").innerHTML = `
+      <div class="stat-tile"><div class="label">Total USDC spent</div><div class="value acc">${stats.spent}</div></div>
+      <div class="stat-tile"><div class="label">Payments</div><div class="value">${stats.payments}</div></div>
+      <div class="stat-tile"><div class="label">Games played</div><div class="value">${p.gamesPlayed||0}</div></div>
+      <div class="stat-tile"><div class="label">USDC balance</div><div class="value cy">${window.__fhBalCache||"—"}</div></div>`;
+
+    // Level
+    const xp = p.xp||0, level = p.level||1;
+    document.getElementById("levelBox").innerHTML = `
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:6px"><span>Level ${level}</span><span>${xp%100}/100 XP</span></div>
+      <div class="bar"><i style="width:${Math.min(100,xp%100)}%"></i></div>
+      <div style="margin-top:10px;color:var(--mut);font-size:13px">${xp} total XP earned from on-chain actions.</div>`;
+
+    // Streak (distinct days with activity)
+    const days = new Set((stats.txs||[]).map(t => new Date(t.t).toDateString()));
+    document.getElementById("streakBox").innerHTML = `<div style="font-size:30px;font-weight:800" class="grad-text">${days.size} 🔥</div><div style="color:var(--mut);font-size:13px;margin-top:6px">active day(s) with on-chain activity</div>`;
+
+    // Upgrades owned (from ledger txs, real)
+    const owned = (stats.txs||[]).filter(t=>t.amountUSDC>0).map(t=>`${t.itemId} <span style="color:var(--mut2)">· ${t.gameId}</span>`);
+    const uniq = [...new Set(owned)];
+    document.getElementById("upgradesBox").innerHTML = uniq.length
+      ? uniq.map(u=>`<div class="pt-row"><span class="k">${u}</span><span class="v ok">owned ✓</span></div>`).join("")
+      : '<div class="pt-empty">No upgrades purchased yet.</div>';
+
+    // Highest scores
+    const scores = ForgeHub.getScores().filter(s=>s.addr===ForgeHub.address).sort((a,b)=>b.score-a.score).slice(0,5);
+    const NAMES = { "star-catcher":"⭐ Star Catcher","forge-clicker":"🔨 Forge Clicker","tower-archer":"🏹 Tower Archer","derin-sular":"🎣 Derin Sular" };
+    document.getElementById("scoresBox").innerHTML = scores.length
+      ? scores.map(s=>`<div class="pt-row"><span class="k">${NAMES[s.gameId]||s.gameId}</span><span class="v">${s.score}</span></div>`).join("")
+      : '<div class="pt-empty">No scores recorded yet.</div>';
+
+    // TX history
+    document.getElementById("txBox").innerHTML = (stats.txs||[]).length
+      ? stats.txs.slice(0,12).map(t=>`<div class="pt-row"><span class="k">${t.itemId} · ${t.gameId}</span><span class="v">${t.amountUSDC} USDC</span>${t.txHash?`<a class="btn ghost sm" style="margin-left:auto" href="${ForgeHub.EXPLORER_URL}/tx/${t.txHash}" target="_blank" rel="noopener">↗</a>`:""}</div>`).join("")
+      : '<div class="pt-empty">No transactions yet.</div>';
+
+    // Achievements
+    document.getElementById("achGrid").innerHTML = ForgeHub.getAchievements().map(a=>`
+      <div class="ach ${a.done?'done':''}"><div class="em">${a.em}</div><div><h4>${a.title} ${a.done?'<span class="pill ok">unlocked</span>':''}</h4><p>${a.desc}</p></div></div>`).join("");
+  }
+  render();
+  // re-render after wallet connect (nav auto-renders)
+  const _r = ForgeHub.renderNav;
+  ForgeHub.renderNav = function(){ _r(); render(); };
+</script>
+</body>
+</html>
