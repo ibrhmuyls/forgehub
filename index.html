@@ -118,7 +118,7 @@
 <body>
 <header>
   <div class="brand"><span class="mark">⚒</span> ForgeHub <span class="netpill">Arc Testnet</span></div>
-  <button class="wbtn" id="connect"><span class="wdot" id="wdot"></span><span id="wlabel">Connect Wallet</span></button>
+  <a class="netpill" id="walletChip" href="#" onclick="return false;" style="display:none;text-decoration:none;"></a>
 </header>
 
 <main>
@@ -188,9 +188,15 @@
 
   function setWalletUI(addr){
     const on = !!addr;
-    $("wdot").className = "wdot" + (on ? " on" : "");
-    $("wlabel").textContent = on ? ForgeHub.shortAddr(addr) : "Connect Wallet";
-    $("connect").onclick = on ? disconnect : connect;
+    const chip = $("walletChip");
+    if (on) {
+      chip.style.display = "";
+      chip.textContent = ForgeHub.shortAddr(addr);
+      chip.title = "Click to disconnect";
+      chip.onclick = (e) => { e.preventDefault(); disconnect(); };
+    } else {
+      chip.style.display = "none";
+    }
   }
   function disconnect(){ localStorage.clear(); location.reload(); }
 
@@ -201,8 +207,7 @@
     }catch(e){ ForgeHub.notify(e.message || String(e), "error"); }
   }
 
-  // Wire both connect buttons after functions exist (DOM already loaded)
-  if ($("connect")) $("connect").onclick = connect;
+  // Single connect button (hero)
   if ($("connect2")) $("connect2").onclick = connect;
 
   async function render(addr){
@@ -227,20 +232,25 @@
       renderGames();
       loadFeed();
     } else {
-      $("memberBar").hidden = false;
-      $("gamesHint").textContent = "Register to unlock";
+      const bar = $("memberBar");
+      if (bar) {
+        bar.hidden = false;
+        const btn = $("registerBtn");
+        if (btn) btn.textContent = "⚒ Become a member (optional) — 1 USDC";
+      }
+      $("gamesHint").textContent = "Play any game → your first USDC purchase auto-registers you";
       $("disconnectHint").hidden = true;
     }
   }
 
-  $("registerBtn").onclick = async () => {
+  $("registerBtn") && ($("registerBtn").onclick = async () => {
     try{
       $("registerBtn").disabled = true;
       await ForgeHub.register();
-      ForgeHub.notify("Member! Every game is now unlocked.", "success");
+      ForgeHub.notify("Member! Your on-chain identity is now active.", "success");
       await render(ForgeHub.address);
     }catch(e){ ForgeHub.notify(e.message || String(e), "error"); $("registerBtn").disabled = false; }
-  };
+  });
 
   function renderGames(){
     const list = $("gameList");

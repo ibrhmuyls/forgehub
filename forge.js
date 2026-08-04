@@ -133,49 +133,55 @@ async function getUSDCBalance(addr) {
 }
 
 // ─── Approve-then-act (Tower Archer dersi: receipt beklenir, yarış önlenir) ──
-async function ensureAllowance(amount) {
+// One-time UNLIMITED approval so every later USDC payment/register just works
+// (single wallet confirmation, no per-action approve rejections).
+async function ensureAllowance() {
   const usdc = new ethers.Contract(USDC_ADDRESS, ERC20_ABI, signer);
+  const MAX = ethers.MaxUint256;
   const current = await usdc.allowance(userAddress, CONTRACT_ADDRESS);
-  if (current < amount) {
-    const tx = await usdc.approve(CONTRACT_ADDRESS, amount);
-    await tx.wait(); // ← receipt beklenir, sonraki tx'e geçilmez
+  if (current < MEMBERSHIP_FEE) {            // not yet approved enough
+    const tx = await usdc.approve(CONTRACT_ADDRESS, MAX);
+    await tx.wait();
   }
 }
 
 async function register() {
-  await ensureAllowance(MEMBERSHIP_FEE);
+  await ensureAllowance();
   const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, signer);
   const tx = await c.register();
   await tx.wait();
 }
 
+// Soft gate: if not a member yet, silently register first, then proceed.
+// This lets a freshly-connected player pay/play without a separate "become member" wall.
+async function ensureMember() {
+  const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, provider);
+  const member = await c.isMember(userAddress);
+  if (!member) await register();
+}
+
 // amountUSDC is a human string like "0.1"
 async function pay(gameId, itemId, amountUSDC) {
   const amount = ethers.parseUnits(amountUSDC, 6);
-  await ensureAllowance(amount);
+  await ensureMember();        // auto-register if not a member yet
+  await ensureAllowance();
   const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, signer);
   const tx = await c.pay(gameId, itemId, amount);
   await tx.wait();
+  return tx;
 }
 
 // ─── Membership gate (call at the top of every game page) ───────────────────
-// Ensures the player is connected AND a registered ForgeHub member before play.
-// If not, shows a blocker with a link back to the hub to register.
-// Returns true if allowed to play.
+// Soft gate: a connected player can always play. If not yet a member, we just
+// show a hint — membership is auto-handled the first time they spend USDC.
+// Returns true so the game proceeds either way.
 async function requireMember() {
   if (!userAddress) {
     try { await connectWallet(); } catch (e) { notify(e.message || String(e), "error"); return false; }
   }
   const member = await isRegistered();
   if (!member) {
-    notify("ForgeHub üyesi değilsin. Önce üye olman gerekiyor.", "error");
-    // Show a blocker overlay if the page provides one, else redirect.
-    const gate = document.getElementById("forge-gate");
-    if (gate) gate.style.display = "flex";
-    else if (window.location.pathname.indexOf("index.html") === -1) {
-      setTimeout(() => { window.location.href = "../index.html"; }, 1800);
-    }
-    return false;
+    notify("Tip: your first USDC purchase also unlocks ForgeHub membership.", "info");
   }
   const gate = document.getElementById("forge-gate");
   if (gate) gate.style.display = "none";
@@ -185,6 +191,6 @@ async function requireMember() {
 // Expose for games/hub
 window.ForgeHub = {
   USDC_ADDRESS, CONTRACT_ADDRESS, CHAIN_ID, RPC_URL, EXPLORER_URL, MEMBERSHIP_FEE,
-  connectWallet, isRegistered, hasPaid, register, pay, notify, shortAddr, requireMember, getPlayerStats, getUSDCBalance,
+  connectWallet, isRegistered, hasPaid, register, pay, notify, shortAddr, requireMember, ensureMember, getPlayerStats, getUSDCBalance,
   get address() { return userAddress; }
 };
