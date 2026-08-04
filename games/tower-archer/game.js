@@ -676,6 +676,39 @@ class TowerArcherGame {
         }
     }
 
+    // ForgeHub: Rain of Arrows — 0.2 USDC, clears the screen with a hail of arrows (big score).
+    async purchaseRainOfArrows() {
+        if (this._purchaseLocked) { window.ui.showNotification('Önceki işlem bitmeden tekrar deneyin.'); return; }
+        if (typeof ForgeHub === 'undefined') { window.ui.showNotification('Cüzdan yüklenemedi.'); return; }
+        const ok = await ForgeHub.requireMember(); if (!ok) return;
+        this._purchaseLocked = true;
+        window.ui.showNotification('İşlem onayı bekleniyor...');
+        try {
+            await ForgeHub.pay('tower-archer', 'rain-of-arrows', '0.2');
+            // Hail of arrows: kill all non-boss enemies, award score per kill
+            let killed = 0;
+            for (const e of this.enemies) {
+                if (e.sprite === 'boss') continue;
+                killed++;
+                this.score += (e.score || 10);
+                if (typeof this.spawnParticles === 'function') this.spawnParticles(e.x, e.y, 8);
+            }
+            this.enemies = this.enemies.filter(e => e.sprite === 'boss');
+            window.ui.showNotification('🏹 Rain of Arrows! ' + killed + ' düşman temizlendi (+' + (killed * 10) + ' puan)');
+            return true;
+        } catch (err) {
+            const msg = (err && err.message) ? err.message : 'İşlem başarısız';
+            if (String(msg).includes('4001') || String(msg).toLowerCase().includes('user rejected')) {
+                window.ui.showNotification('İşlem reddedildi');
+            } else {
+                window.ui.showNotification('Hata: ' + msg.slice(0, 80));
+            }
+            return false;
+        } finally {
+            this._purchaseLocked = false;
+        }
+    }
+
     updateUpgradeButtons() {
         const types = ['speed', 'power', 'pierce', 'multi', 'extra_arrow', 'energy', 'life'];
         types.forEach(type => {

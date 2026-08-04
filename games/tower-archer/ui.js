@@ -163,4 +163,9 @@ function setupUpgradeButtons() {
         if (!window.game) return;
         window.game.purchaseBossRush();
     });
+    const rainBtn = document.getElementById('rain-arrows-btn');
+    if (rainBtn) rainBtn.addEventListener('click', () => {
+        if (!window.game) return;
+        window.game.purchaseRainOfArrows();
+    });
 }

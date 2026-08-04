@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Star Catcher</title>
+<title>Star Catcher — ForgeHub</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
@@ -14,81 +14,69 @@
     color: #e8ecff;
     -webkit-tap-highlight-color: transparent;
   }
-  #wrap {
-    position: relative;
-    width: 100vw;
-    height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  canvas {
-    display: block;
-    background: radial-gradient(circle at 50% 30%, #11163a 0%, #05060f 70%);
-    touch-action: none;
-  }
+  #wrap { position: relative; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; background: radial-gradient(circle at 50% 30%, #11163a 0%, #05060f 70%); touch-action: none; }
+
+  /* ---- overlays with smooth transitions ---- */
   .overlay {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    background: rgba(5,6,15,0.78);
-    backdrop-filter: blur(4px);
-    gap: 16px;
-    padding: 24px;
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; background: rgba(5,6,15,0.82);
+    backdrop-filter: blur(6px); gap: 14px; padding: 24px;
+    opacity: 1; transition: opacity 0.35s ease, transform 0.35s ease;
+    transform: scale(1); z-index: 5;
   }
-  .overlay.hidden { display: none; }
+  .overlay.hidden { opacity: 0; transform: scale(1.04); pointer-events: none; }
+
   h1 {
-    font-size: clamp(32px, 8vw, 64px);
-    letter-spacing: 2px;
+    font-size: clamp(34px, 8vw, 66px); letter-spacing: 2px;
     background: linear-gradient(90deg, #6ad7ff, #b18cff, #ff8ad8);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
+    -webkit-background-clip: text; background-clip: text; color: transparent;
     text-shadow: 0 0 30px rgba(120,150,255,0.35);
+    animation: floaty 3s ease-in-out infinite;
   }
-  .sub { font-size: 15px; opacity: 0.8; max-width: 440px; line-height: 1.55; }
+  @keyframes floaty { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-6px); } }
+
+  .sub { font-size: 15px; opacity: 0.8; max-width: 460px; line-height: 1.55; }
   .sub b { color: #ffd86a; }
   .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   .btn {
-    margin-top: 6px;
-    padding: 14px 34px;
-    font-size: 18px;
-    font-weight: 600;
-    letter-spacing: 1px;
-    color: #05060f;
-    background: linear-gradient(90deg, #6ad7ff, #b18cff);
-    border: none;
-    border-radius: 999px;
-    cursor: pointer;
-    transition: transform 0.12s ease, box-shadow 0.12s ease;
+    margin-top: 6px; padding: 14px 34px; font-size: 18px; font-weight: 600; letter-spacing: 1px;
+    color: #05060f; background: linear-gradient(90deg, #6ad7ff, #b18cff);
+    border: none; border-radius: 999px; cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
     box-shadow: 0 8px 28px rgba(120,150,255,0.4);
   }
-  .btn:hover { transform: translateY(-2px); box-shadow: 0 12px 34px rgba(120,150,255,0.55); }
-  .btn:active { transform: translateY(0); }
-  .btn.ghost {
-    background: transparent;
-    color: #cdd6ff;
-    border: 1px solid rgba(160,180,255,0.4);
-    box-shadow: none;
-    padding: 10px 22px;
-    font-size: 14px;
+  .btn:hover { transform: translateY(-3px); box-shadow: 0 14px 40px rgba(120,150,255,0.6); filter: brightness(1.08); }
+  .btn:active { transform: translateY(0) scale(0.97); }
+  .btn.boost {
+    background: linear-gradient(90deg, #1e293b, #2a2150);
+    color: #6ad7ff; border: 1px solid rgba(106,215,255,0.5);
+    box-shadow: 0 6px 20px rgba(106,215,255,0.18);
+    font-size: 15px; padding: 11px 22px;
   }
-  .stat { font-size: 20px; }
-  .stat b { color: #ffd86a; }
+  .btn.boost:hover { box-shadow: 0 10px 28px rgba(106,215,255,0.35); }
+  .btn.boost:disabled { opacity: 0.55; cursor: default; transform: none; filter: none; }
+  .btn.super {
+    background: linear-gradient(90deg, #ff8ad8, #ffd86a);
+    color: #1a0a1e; border: none;
+    box-shadow: 0 8px 28px rgba(255,138,216,0.45);
+    font-size: 15px; padding: 11px 22px;
+  }
+  .btn.super:hover { box-shadow: 0 14px 40px rgba(255,138,216,0.65); }
+  .btn.ghost { background: transparent; color: #cdd6ff; border: 1px solid rgba(160,180,255,0.4); box-shadow: none; padding: 10px 22px; font-size: 14px; }
+  .stat { font-size: 20px; } .stat b { color: #ffd86a; }
   .hint { font-size: 13px; opacity: 0.55; margin-top: 4px; }
+  .lb { max-width: 320px; width: 100%; margin-top: 8px; text-align: left; font-size: 13px; }
+  .lb h4 { font-size: 13px; opacity: 0.7; margin-bottom: 6px; letter-spacing: 1px; text-transform: uppercase; }
+  .lb-row { display: flex; justify-content: space-between; padding: 4px 8px; border-radius: 6px; background: rgba(255,255,255,0.04); margin-bottom: 4px; }
+  .lb-row span:last-child { color: #ffd86a; font-weight: 600; }
   #muteBtn {
-    position: absolute; top: 14px; right: 14px;
-    width: 38px; height: 38px; border-radius: 50%;
-    background: rgba(255,255,255,0.08);
-    border: 1px solid rgba(160,180,255,0.3);
-    color: #cdd6ff; font-size: 18px; cursor: pointer;
-    display: none;
+    position: absolute; top: 64px; right: 14px; width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(160,180,255,0.3);
+    color: #cdd6ff; font-size: 18px; cursor: pointer; display: none; transition: transform 0.12s ease;
   }
-  #muteBtn.show { display: block; }
+  #muteBtn.show { display: block; } #muteBtn:hover { transform: scale(1.1); }
 </style>
 </head>
 <body>
@@ -97,12 +85,17 @@
   <button id="muteBtn" title="Sound on/off">♪</button>
 
   <div id="startScreen" class="overlay">
-    <h1>STAR CATCHER</h1>
+    <h1>★ STAR CATCHER ★</h1>
     <div class="sub">Move with <b>mouse</b>, <b>arrow keys</b>, <b>WASD</b>, or <b>touch</b>.
     Catch <b>stars</b> — chain catches for <b>combos</b>. Dodge <b>red bombs</b>.
     Grab <b>power-ups</b>: 🛡 shield, ⏱ slow-mo, 🧲 magnet. Speed climbs as you score.</div>
-    <button class="btn" id="startBtn">PLAY</button>
-    <button class="btn boost" id="shieldBoostBtn" style="background:#1e293b;border:1px solid #6ad7ff;color:#6ad7ff;">🛡 Shield Boost — 0.1 USDC</button>
+    <div class="row">
+      <button class="btn" id="startBtn">▶ PLAY</button>
+    </div>
+    <div class="row">
+      <button class="btn boost" id="shieldBoostBtn">🛡 Shield Boost — 0.1 USDC</button>
+      <button class="btn super" id="superBtn">💥 Supernova — 2 USDC</button>
+    </div>
     <div class="hint">Tip: hold nothing, just react fast.</div>
   </div>
 
@@ -111,7 +104,10 @@
     <div class="stat">Score: <b id="finalScore">0</b></div>
     <div class="stat">Best: <b id="bestScore">0</b></div>
     <div class="stat" style="font-size:16px;opacity:0.8">Best combo: x<b id="finalCombo">1</b></div>
-    <button class="btn" id="retryBtn">PLAY AGAIN</button>
+    <div class="lb" id="lbBox"><h4>★ Local Leaderboard</h4><div id="lbList"></div></div>
+    <div class="row">
+      <button class="btn" id="retryBtn">↻ PLAY AGAIN</button>
+    </div>
   </div>
 </div>
 
@@ -140,84 +136,56 @@
   let W = 0, H = 0, DPR = 1;
   function resize() {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = window.innerWidth;
-    H = window.innerHeight;
-    canvas.width = Math.floor(W * DPR);
-    canvas.height = Math.floor(H * DPR);
-    canvas.style.width = W + "px";
-    canvas.style.height = H + "px";
+    W = window.innerWidth; H = window.innerHeight;
+    canvas.width = Math.floor(W * DPR); canvas.height = Math.floor(H * DPR);
+    canvas.style.width = W + "px"; canvas.style.height = H + "px";
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     buildStars();
   }
   window.addEventListener("resize", resize);
 
-  // --- Background starfield ---
   let bgStars = [];
   function buildStars() {
     bgStars = [];
     const n = Math.floor((W * H) / 14000);
     for (let i = 0; i < n; i++) {
-      bgStars.push({
-        x: Math.random() * W,
-        y: Math.random() * H,
-        z: 0.3 + Math.random() * 0.7,
-        tw: Math.random() * Math.PI * 2
-      });
+      bgStars.push({ x: Math.random() * W, y: Math.random() * H, z: 0.3 + Math.random() * 0.7, tw: Math.random() * Math.PI * 2 });
     }
   }
 
   // --- Audio (WebAudio, no files) ---
   let audioCtx = null, muted = false;
   function ensureAudio() {
-    if (!audioCtx) {
-      try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
-      catch (e) { audioCtx = null; }
-    }
+    if (!audioCtx) { try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; } }
     if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
   }
   function beep(freq, dur, type, vol) {
     if (muted || !audioCtx) return;
-    const o = audioCtx.createOscillator();
-    const g = audioCtx.createGain();
-    o.type = type || "sine";
-    o.frequency.value = freq;
-    g.gain.value = (vol || 0.06);
+    const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq; g.gain.value = (vol || 0.06);
     o.connect(g); g.connect(audioCtx.destination);
     const t = audioCtx.currentTime;
-    g.gain.setValueAtTime(g.gain.value, t);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.setValueAtTime(g.gain.value, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.start(t); o.stop(t + dur);
   }
   function sndStar() { beep(660 + Math.random() * 120, 0.12, "triangle", 0.05); }
   function sndBomb() { beep(120, 0.3, "sawtooth", 0.09); }
   function sndPower() { beep(880, 0.18, "square", 0.05); setTimeout(() => beep(1320, 0.16, "square", 0.05), 70); }
-  muteBtn.addEventListener("click", () => {
-    muted = !muted;
-    muteBtn.textContent = muted ? "🔇" : "♪";
-    muteBtn.style.opacity = muted ? "0.5" : "1";
-  });
+  function sndSuper() { beep(180, 0.5, "sawtooth", 0.1); setTimeout(() => beep(90, 0.6, "sine", 0.08), 60); }
+  muteBtn.addEventListener("click", () => { muted = !muted; muteBtn.textContent = muted ? "🔇" : "♪"; muteBtn.style.opacity = muted ? "0.5" : "1"; });
 
   const STATE = { MENU: 0, PLAY: 1, OVER: 2 };
   let state = STATE.MENU;
-
   let player, items, particles, popups, score, best, lives, combo, bestCombo, speed, spawnTimer, lastTime, shake, timeScale;
-  let shield = 0, slow = 0, magnet = 0;
+  let shield = 0, slow = 0, magnet = 0, supernova = 0;
   best = +(localStorage.getItem("starCatcherBest") || 0);
 
   const keys = {};
-  window.addEventListener("keydown", e => {
-    keys[e.key.toLowerCase()] = true;
-    if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(e.key.toLowerCase())) e.preventDefault();
-  });
+  window.addEventListener("keydown", e => { keys[e.key.toLowerCase()] = true; if ([" ", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(e.key.toLowerCase())) e.preventDefault(); });
   window.addEventListener("keyup", e => { keys[e.key.toLowerCase()] = false; });
 
   const pointer = { x: null, y: null, active: false };
-  function setPointer(e) {
-    const t = e.touches ? e.touches[0] : e;
-    pointer.x = t.clientX;
-    pointer.y = t.clientY;
-    pointer.active = true;
-  }
+  function setPointer(e) { const t = e.touches ? e.touches[0] : e; pointer.x = t.clientX; pointer.y = t.clientY; pointer.active = true; }
   canvas.addEventListener("mousemove", setPointer);
   canvas.addEventListener("touchstart", e => { setPointer(e); e.preventDefault(); }, { passive: false });
   canvas.addEventListener("touchmove", e => { setPointer(e); e.preventDefault(); }, { passive: false });
@@ -232,362 +200,173 @@
 
   function reset() {
     player = { x: W / 2, y: H - 90, r: 22, vx: 0, vy: 0, trail: [] };
-    items = [];
-    particles = [];
-    popups = [];
-    score = 0;
-    lives = 3;
-    combo = 0;
-    bestCombo = 1;
-    speed = 1;
-    spawnTimer = 0;
-    shake = 0;
-    timeScale = 1;
-    shield = 0; slow = 0; magnet = 0;
-    lastTime = performance.now();
+    items = []; particles = []; popups = [];
+    score = 0; lives = 3; combo = 0; bestCombo = 1; speed = 1; spawnTimer = 0; shake = 0; timeScale = 1;
+    shield = 0; slow = 0; magnet = 0; supernova = 0; lastTime = performance.now();
   }
 
   function spawnItem() {
     const roll = Math.random();
     let kind;
-    if (roll < 0.30) kind = "bomb";
-    else if (roll < 0.36) kind = "power";
+    if (roll < 0.28) kind = "bomb";
+    else if (roll < 0.34) kind = "power";
     else kind = "star";
-
-    const isBomb = kind === "bomb";
-    const isPower = kind === "power";
+    const isBomb = kind === "bomb"; const isPower = kind === "power";
     const r = isPower ? 16 : (isBomb ? 16 : 13);
     items.push({
-      x: 30 + Math.random() * (W - 60),
-      y: -30,
-      r: r,
+      x: 30 + Math.random() * (W - 60), y: -30, r: r,
       vy: (isBomb ? 155 : isPower ? 120 : 115) * speed,
       vx: (Math.random() - 0.5) * 40,
-      bomb: isBomb,
-      power: isPower ? POWER_TYPES[(Math.random() * POWER_TYPES.length) | 0] : null,
-      spin: Math.random() * Math.PI,
-      dead: false
+      bomb: isBomb, power: isPower ? POWER_TYPES[(Math.random() * POWER_TYPES.length) | 0] : null,
+      spin: Math.random() * Math.PI, dead: false
     });
   }
 
   function burst(x, y, color, n) {
     for (let i = 0; i < n; i++) {
-      const a = Math.random() * Math.PI * 2;
-      const s = 60 + Math.random() * 180;
-      particles.push({
-        x, y,
-        vx: Math.cos(a) * s,
-        vy: Math.sin(a) * s,
-        life: 1, color,
-        r: 2 + Math.random() * 2.5
-      });
+      const a = Math.random() * Math.PI * 2; const s = 60 + Math.random() * 180;
+      particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life: 1, color, r: 2 + Math.random() * 2.5 });
     }
   }
-
-  function popup(x, y, text, color) {
-    popups.push({ x, y, text, color, life: 1 });
-  }
+  function popup(x, y, text, color) { popups.push({ x, y, text, color, life: 1 }); }
 
   function update(dt) {
-    // Player movement
     let dx = 0, dy = 0;
     if (keys["arrowleft"] || keys["a"]) dx -= 1;
     if (keys["arrowright"] || keys["d"]) dx += 1;
     if (keys["arrowup"] || keys["w"]) dy -= 1;
     if (keys["arrowdown"] || keys["s"]) dy += 1;
-
     const accel = 2600;
-    if (dx || dy) {
-      const len = Math.hypot(dx, dy) || 1;
-      player.vx += (dx / len) * accel * dt;
-      player.vy += (dy / len) * accel * dt;
-    }
+    if (dx || dy) { const len = Math.hypot(dx, dy) || 1; player.vx += (dx / len) * accel * dt; player.vy += (dy / len) * accel * dt; }
     if (pointer.active && pointer.x != null) {
       const tx = pointer.x, ty = pointer.y - 60;
-      player.vx += (tx - player.x) * 12 * dt;
-      player.vy += (ty - player.y) * 12 * dt;
+      player.vx += (tx - player.x) * 12 * dt; player.vy += (ty - player.y) * 12 * dt;
     }
-    player.vx *= Math.pow(0.0008, dt);
-    player.vy *= Math.pow(0.0008, dt);
-    player.x += player.vx * dt;
-    player.y += player.vy * dt;
+    player.vx *= Math.pow(0.0008, dt); player.vy *= Math.pow(0.0008, dt);
+    player.x += player.vx * dt; player.y += player.vy * dt;
     player.x = Math.max(player.r, Math.min(W - player.r, player.x));
     player.y = Math.max(player.r, Math.min(H - player.r, player.y));
+    player.trail.push({ x: player.x, y: player.y }); if (player.trail.length > 10) player.trail.shift();
 
-    player.trail.push({ x: player.x, y: player.y });
-    if (player.trail.length > 10) player.trail.shift();
-
-    // Timers
     if (slow > 0) { slow -= dt; timeScale = 0.5; } else timeScale = 1;
     if (shield > 0) shield -= dt;
     if (magnet > 0) magnet -= dt;
+    if (supernova > 0) { supernova -= dt; if (supernova <= 0) triggerSupernova(); }
 
-    // Spawn
     spawnTimer -= dt;
-    if (spawnTimer <= 0) {
-      spawnItem();
-      spawnTimer = Math.max(0.32, 0.95 - score * 0.0007);
-    }
-
+    if (spawnTimer <= 0) { spawnItem(); spawnTimer = Math.max(0.32, 0.95 - score * 0.0007); }
     const sdt = dt * timeScale;
-    // Items
+
     for (const it of items) {
-      it.y += it.vy * sdt;
-      it.x += it.vx * sdt;
-      it.spin += sdt * 3;
+      it.y += it.vy * sdt; it.x += it.vx * sdt; it.spin += sdt * 3;
       if (it.x < it.r || it.x > W - it.r) it.vx *= -1;
-
       if (magnet > 0 && !it.bomb && !it.power) {
-        const ax = player.x - it.x, ay = player.y - it.y;
-        const d = Math.hypot(ax, ay) || 1;
-        if (d < 260) {
-          it.x += (ax / d) * 320 * sdt;
-          it.y += (ay / d) * 320 * sdt;
-        }
+        const ax = player.x - it.x, ay = player.y - it.y; const d = Math.hypot(ax, ay) || 1;
+        if (d < 260) { it.x += (ax / d) * 320 * sdt; it.y += (ay / d) * 320 * sdt; }
       }
-
       const d = Math.hypot(it.x - player.x, it.y - player.y);
       if (d < it.r + player.r) {
         if (it.bomb) {
-          if (shield > 0) {
-            shield = 0;
-            burst(it.x, it.y, "#6affc4", 20);
-            popup(it.x, it.y, "SHIELD!", "#6affc4");
-            sndPower();
-          } else {
-            lives--;
-            combo = 0;
-            burst(it.x, it.y, "#ff5566", 24);
-            shake = 0.35;
-            sndBomb();
-            if (lives <= 0) endGame();
-          }
+          if (shield > 0) { shield = 0; burst(it.x, it.y, "#6affc4", 20); popup(it.x, it.y, "SHIELD!", "#6affc4"); sndPower(); }
+          else { lives--; combo = 0; burst(it.x, it.y, "#ff5566", 24); shake = 0.35; sndBomb(); if (lives <= 0) endGame(); }
           it.dead = true;
         } else if (it.power) {
           const p = POWER_META[it.power];
-          if (it.power === "shield") shield = 999;
-          else if (it.power === "slow") slow = p.dur;
-          else if (it.power === "magnet") magnet = p.dur;
-          burst(it.x, it.y, p.color, 18);
-          popup(it.x, it.y, p.icon, p.color);
-          sndPower();
-          it.dead = true;
+          if (it.power === "shield") shield = 999; else if (it.power === "slow") slow = p.dur; else if (it.power === "magnet") magnet = p.dur;
+          burst(it.x, it.y, p.color, 18); popup(it.x, it.y, p.icon, p.color); sndPower(); it.dead = true;
         } else {
-          combo++;
-          if (combo > bestCombo) bestCombo = combo;
-          const mult = 1 + Math.floor(combo / 5);
-          const gain = 10 * mult;
-          score += gain;
-          speed += 0.012;
-          burst(it.x, it.y, "#ffd86a", 14);
-          popup(it.x, it.y, "+" + gain + (mult > 1 ? " x" + mult : ""), "#ffd86a");
-          sndStar();
-          it.dead = true;
+          combo++; if (combo > bestCombo) bestCombo = combo;
+          const mult = 1 + Math.floor(combo / 5); const gain = 10 * mult;
+          score += gain; speed += 0.012;
+          burst(it.x, it.y, "#ffd86a", 14); popup(it.x, it.y, "+" + gain + (mult > 1 ? " x" + mult : ""), "#ffd86a"); sndStar(); it.dead = true;
         }
       }
-      if (it.y > H + 40) {
-        if (!it.bomb && !it.power && combo > 0) combo = Math.max(0, combo - 1);
-        it.dead = true;
-      }
+      if (it.y > H + 40) { if (!it.bomb && !it.power && combo > 0) combo = Math.max(0, combo - 1); it.dead = true; }
     }
     items = items.filter(i => !i.dead);
-
-    // Particles
-    for (const p of particles) {
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-      p.vx *= Math.pow(0.1, dt);
-      p.vy *= Math.pow(0.1, dt);
-      p.life -= dt * 1.6;
-    }
+    for (const p of particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= Math.pow(0.1, dt); p.vy *= Math.pow(0.1, dt); p.life -= dt * 1.6; }
     particles = particles.filter(p => p.life > 0);
-
-    // Popups
-    for (const u of popups) {
-      u.y -= 40 * dt;
-      u.life -= dt * 1.1;
-    }
+    for (const u of popups) { u.y -= 40 * dt; u.life -= dt * 1.1; }
     popups = popups.filter(u => u.life > 0);
-
     if (shake > 0) shake = Math.max(0, shake - dt);
   }
 
   function drawStar(cx, cy, r, rot, color) {
-    ctx.save();
-    ctx.translate(cx, cy);
-    ctx.rotate(rot);
-    ctx.beginPath();
-    for (let i = 0; i < 5; i++) {
-      const a = (i * 4 * Math.PI) / 5 - Math.PI / 2;
-      const x = Math.cos(a) * r, y = Math.sin(a) * r;
-      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-    }
-    ctx.closePath();
-    ctx.fillStyle = color;
-    ctx.shadowColor = color;
-    ctx.shadowBlur = 18;
-    ctx.fill();
-    ctx.restore();
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(rot); ctx.beginPath();
+    for (let i = 0; i < 5; i++) { const a = (i * 4 * Math.PI) / 5 - Math.PI / 2; const x = Math.cos(a) * r, y = Math.sin(a) * r; if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+    ctx.closePath(); ctx.fillStyle = color; ctx.shadowColor = color; ctx.shadowBlur = 18; ctx.fill(); ctx.restore();
   }
 
   function draw() {
     ctx.clearRect(0, 0, W, H);
-
     ctx.save();
-    if (shake > 0) {
-      const s = shake * 14;
-      ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s);
-    }
-
-    // bg stars
+    if (shake > 0) { const s = shake * 14; ctx.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s); }
     const tw = performance.now() / 600;
-    for (const s of bgStars) {
-      const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(tw * s.z + s.tw));
-      ctx.globalAlpha = a * s.z;
-      ctx.fillStyle = "#aab8ff";
-      ctx.fillRect(s.x, s.y, s.z * 2, s.z * 2);
-    }
+    for (const s of bgStars) { const a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(tw * s.z + s.tw)); ctx.globalAlpha = a * s.z; ctx.fillStyle = "#aab8ff"; ctx.fillRect(s.x, s.y, s.z * 2, s.z * 2); }
     ctx.globalAlpha = 1;
-
-    // particles
-    for (const p of particles) {
-      ctx.globalAlpha = Math.max(0, p.life);
-      ctx.fillStyle = p.color;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    for (const p of particles) { ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1;
-
-    // items
     for (const it of items) {
       if (it.bomb) {
-        ctx.beginPath();
-        ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
-        ctx.fillStyle = "#ff4455";
-        ctx.shadowColor = "#ff4455";
-        ctx.shadowBlur = 16;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.fillStyle = "#ffd86a";
-        ctx.beginPath();
-        ctx.arc(it.x + Math.cos(it.spin) * it.r * 0.5, it.y + Math.sin(it.spin) * it.r * 0.5, 3, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2); ctx.fillStyle = "#ff4455"; ctx.shadowColor = "#ff4455"; ctx.shadowBlur = 16; ctx.fill(); ctx.shadowBlur = 0;
+        ctx.fillStyle = "#ffd86a"; ctx.beginPath(); ctx.arc(it.x + Math.cos(it.spin) * it.r * 0.5, it.y + Math.sin(it.spin) * it.r * 0.5, 3, 0, Math.PI * 2); ctx.fill();
       } else if (it.power) {
         const p = POWER_META[it.power];
-        ctx.beginPath();
-        ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2);
-        ctx.fillStyle = p.color;
-        ctx.shadowColor = p.color;
-        ctx.shadowBlur = 18;
-        ctx.fill();
-        ctx.shadowBlur = 0;
-        ctx.font = "16px serif";
-        ctx.textAlign = "center";
-        ctx.textBaseline = "middle";
-        ctx.fillText(p.icon, it.x, it.y + 1);
-      } else {
-        drawStar(it.x, it.y, it.r, it.spin, "#ffd86a");
-        ctx.shadowBlur = 0;
-      }
+        ctx.beginPath(); ctx.arc(it.x, it.y, it.r, 0, Math.PI * 2); ctx.fillStyle = p.color; ctx.shadowColor = p.color; ctx.shadowBlur = 18; ctx.fill(); ctx.shadowBlur = 0;
+        ctx.font = "16px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(p.icon, it.x, it.y + 1);
+      } else { drawStar(it.x, it.y, it.r, it.spin, "#ffd86a"); ctx.shadowBlur = 0; }
     }
-
-    // player trail
-    for (let i = 0; i < player.trail.length; i++) {
-      const t = player.trail[i];
-      const a = (i + 1) / player.trail.length * 0.35;
-      ctx.globalAlpha = a;
-      ctx.fillStyle = "#6ad7ff";
-      ctx.beginPath();
-      ctx.arc(t.x, t.y, player.r * (i / player.trail.length) * 0.8, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    for (let i = 0; i < player.trail.length; i++) { const t = player.trail[i]; const a = (i + 1) / player.trail.length * 0.35; ctx.globalAlpha = a; ctx.fillStyle = "#6ad7ff"; ctx.beginPath(); ctx.arc(t.x, t.y, player.r * (i / player.trail.length) * 0.8, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1;
+    ctx.save(); ctx.translate(player.x, player.y);
+    if (shield > 0) { ctx.beginPath(); ctx.arc(0, 0, player.r + 10, 0, Math.PI * 2); ctx.strokeStyle = "rgba(106,255,196,0.8)"; ctx.lineWidth = 3; ctx.shadowColor = "#6affc4"; ctx.shadowBlur = 14; ctx.stroke(); ctx.shadowBlur = 0; }
+    ctx.shadowColor = "#6ad7ff"; ctx.shadowBlur = 20; ctx.fillStyle = magnet > 0 ? "#ff9fe0" : "#9fe3ff";
+    ctx.beginPath(); ctx.moveTo(0, -player.r); ctx.lineTo(player.r * 0.8, player.r * 0.8); ctx.lineTo(0, player.r * 0.4); ctx.lineTo(-player.r * 0.8, player.r * 0.8); ctx.closePath(); ctx.fill();
+    ctx.restore(); ctx.shadowBlur = 0;
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    for (const u of popups) { ctx.globalAlpha = Math.max(0, u.life); ctx.fillStyle = u.color; ctx.font = "bold 18px Segoe UI, sans-serif"; ctx.fillText(u.text, u.x, u.y); }
+    ctx.globalAlpha = 1; ctx.restore();
 
-    // player ship
-    ctx.save();
-    ctx.translate(player.x, player.y);
-    if (shield > 0) {
-      ctx.beginPath();
-      ctx.arc(0, 0, player.r + 10, 0, Math.PI * 2);
-      ctx.strokeStyle = "rgba(106,255,196,0.8)";
-      ctx.lineWidth = 3;
-      ctx.shadowColor = "#6affc4";
-      ctx.shadowBlur = 14;
-      ctx.stroke();
-      ctx.shadowBlur = 0;
-    }
-    ctx.shadowColor = "#6ad7ff";
-    ctx.shadowBlur = 20;
-    ctx.fillStyle = magnet > 0 ? "#ff9fe0" : "#9fe3ff";
-    ctx.beginPath();
-    ctx.moveTo(0, -player.r);
-    ctx.lineTo(player.r * 0.8, player.r * 0.8);
-    ctx.lineTo(0, player.r * 0.4);
-    ctx.lineTo(-player.r * 0.8, player.r * 0.8);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-    ctx.shadowBlur = 0;
-
-    // popups
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    for (const u of popups) {
-      ctx.globalAlpha = Math.max(0, u.life);
-      ctx.fillStyle = u.color;
-      ctx.font = "bold 18px Segoe UI, sans-serif";
-      ctx.fillText(u.text, u.x, u.y);
-    }
-    ctx.globalAlpha = 1;
-
-    ctx.restore();
-
-    // HUD
-    ctx.fillStyle = "#e8ecff";
-    ctx.font = "bold 22px Segoe UI, sans-serif";
-    ctx.textAlign = "left";
-    ctx.fillText("Score " + score, 18, 34);
-    if (combo >= 5) {
-      const mult = 1 + Math.floor(combo / 5);
-      ctx.fillStyle = "#ffd86a";
-      ctx.font = "bold 16px Segoe UI, sans-serif";
-      ctx.fillText("Combo x" + mult, 18, 56);
-    }
-    // lives
-    for (let i = 0; i < lives; i++) {
-      drawStar(W - 24 - i * 30, 28, 10, 0, "#ff8ad8");
-    }
-    // active power indicators
-    let px = W - 24, py = 56;
-    ctx.textAlign = "right";
-    ctx.font = "14px Segoe UI, sans-serif";
+    ctx.fillStyle = "#e8ecff"; ctx.font = "bold 22px Segoe UI, sans-serif"; ctx.textAlign = "left"; ctx.fillText("Score " + score, 18, 34);
+    if (combo >= 5) { const mult = 1 + Math.floor(combo / 5); ctx.fillStyle = "#ffd86a"; ctx.font = "bold 16px Segoe UI, sans-serif"; ctx.fillText("Combo x" + mult, 18, 56); }
+    for (let i = 0; i < lives; i++) drawStar(W - 24 - i * 30, 28, 10, 0, "#ff8ad8");
+    let px = W - 24, py = 56; ctx.textAlign = "right"; ctx.font = "14px Segoe UI, sans-serif";
     if (shield > 0) { ctx.fillStyle = POWER_META.shield.color; ctx.fillText("🛡 shield", px, py); py += 20; }
     if (slow > 0) { ctx.fillStyle = POWER_META.slow.color; ctx.fillText("⏱ " + slow.toFixed(1) + "s", px, py); py += 20; }
-    if (magnet > 0) { ctx.fillStyle = POWER_META.magnet.color; ctx.fillText("🧲 " + magnet.toFixed(1) + "s", px, py); }
+    if (magnet > 0) { ctx.fillStyle = POWER_META.magnet.color; ctx.fillText("🧲 " + magnet.toFixed(1) + "s", px, py); py += 20; }
+    if (supernova > 0) { ctx.fillStyle = "#ff8ad8"; ctx.fillText("💥 " + supernova.toFixed(1) + "s", px, py); }
   }
 
   function loop(now) {
     if (state !== STATE.PLAY) return;
-    let dt = (now - lastTime) / 1000;
-    lastTime = now;
-    if (dt > 0.05) dt = 0.05;
-    update(dt);
-    draw();
-    requestAnimationFrame(loop);
+    let dt = (now - lastTime) / 1000; lastTime = now; if (dt > 0.05) dt = 0.05;
+    update(dt); draw(); requestAnimationFrame(loop);
   }
 
   function startGame() {
-    ensureAudio();
-    reset();
-    state = STATE.PLAY;
-    startScreen.classList.add("hidden");
-    gameOverScreen.classList.add("hidden");
-    muteBtn.classList.add("show");
-    // Apply purchased Shield Boost (from on-chain purchase before start)
+    ensureAudio(); reset(); state = STATE.PLAY;
+    startScreen.classList.add("hidden"); gameOverScreen.classList.add("hidden"); muteBtn.classList.add("show");
     if (window.__shieldBoost) { shield = 8; window.__shieldBoost = false; }
-    lastTime = performance.now();
-    requestAnimationFrame(loop);
+    lastTime = performance.now(); requestAnimationFrame(loop);
+  }
+
+  // Supernova: clears all bombs on screen + grants 3s shield, costs 2 USDC.
+  async function buySupernova() {
+    try {
+      if (typeof ForgeHub === "undefined") { alert("Cüzdan yüklenemedi."); return; }
+      const ok = await ForgeHub.requireMember(); if (!ok) return;
+      await ForgeHub.pay("star-catcher", "supernova", "2");
+      window.__supernovaCharged = true;
+      ForgeHub.notify("Supernova yüklendi! Oyun başlayınca aktif olur.", "success");
+      const b = document.getElementById("superBtn");
+      if (b) { b.textContent = "✅ Supernova ready"; b.disabled = true; }
+    } catch (e) { ForgeHub.notify("Ödeme başarısız: " + (e.message || e).slice(0, 60), "error"); }
+  }
+  function triggerSupernova() {
+    items = items.filter(i => !i.bomb);
+    shield = Math.max(shield, 3);
+    burst(player.x, player.y, "#ffd86a", 40); shake = 0.5; sndSuper();
+    popup(player.x, player.y - 30, "SUPERNOVA!", "#ff8ad8");
   }
 
   async function buyShieldBoost() {
@@ -602,40 +381,51 @@
     } catch (e) { ForgeHub.notify("Ödeme başarısız: " + (e.message || e).slice(0, 60), "error"); }
   }
 
+  // --- Local leaderboard (top 5) + on-chain record of best ---
+  function loadLeaderboard() {
+    try { return JSON.parse(localStorage.getItem("starCatcherLB") || "[]"); } catch { return []; }
+  }
+  function saveLeaderboard(list) { localStorage.setItem("starCatcherLB", JSON.stringify(list.slice(0, 5))); }
+  function renderLeaderboard() {
+    const list = loadLeaderboard();
+    const box = document.getElementById("lbList");
+    if (!list.length) { box.innerHTML = '<div style="opacity:0.5;padding:4px 8px;">No scores yet — be the first!</div>'; return; }
+    box.innerHTML = list.map((s, i) => `<div class="lb-row"><span>${i + 1}. ${s.name}</span><span>${s.score}</span></div>`).join("");
+  }
+
   function endGame() {
     state = STATE.OVER;
-    if (score > best) {
-      best = score;
-      localStorage.setItem("starCatcherBest", best);
-    }
-    finalScoreEl.textContent = score;
-    bestScoreEl.textContent = best;
-    finalComboEl.textContent = bestCombo;
-    gameOverScreen.classList.remove("hidden");
-    muteBtn.classList.remove("show");
-    // ForgeHub: record score on-chain (free entry; paid upgrades are separate).
-    if (typeof ForgeHub !== "undefined" && ForgeHub.address) {
-      ForgeHub.pay("star-catcher", "score-" + score, "0")
+    const isBest = score > best;
+    if (isBest) { best = score; localStorage.setItem("starCatcherBest", best); }
+    finalScoreEl.textContent = score; bestScoreEl.textContent = best; finalComboEl.textContent = bestCombo;
+    // leaderboard
+    const lb = loadLeaderboard();
+    const name = (typeof ForgeHub !== "undefined" && ForgeHub.address) ? "Player " + ForgeHub.shortAddr(ForgeHub.address).slice(2, 6).toUpperCase() : "Anon";
+    lb.push({ name, score, combo: bestCombo });
+    lb.sort((a, b) => b.score - a.score);
+    saveLeaderboard(lb); renderLeaderboard();
+    gameOverScreen.classList.remove("hidden"); muteBtn.classList.remove("show");
+    // On-chain: record best score (free entry; paid upgrades are separate)
+    if (typeof ForgeHub !== "undefined" && ForgeHub.address && isBest) {
+      ForgeHub.pay("star-catcher", "best-" + score, "0")
         .then(() => ForgeHub.notify("Skor zincire kaydedildi: " + score, "success"))
         .catch(() => {});
     }
   }
 
   startBtn.addEventListener("click", async () => {
-    if (typeof ForgeHub !== "undefined") {
-      const ok = await ForgeHub.requireMember();
-      if (!ok) return;
-    }
+    if (window.__supernovaCharged) { supernova = 0.1; window.__supernovaCharged = false; }
+    if (typeof ForgeHub !== "undefined") { const ok = await ForgeHub.requireMember(); if (!ok) return; }
     startGame();
   });
   retryBtn.addEventListener("click", async () => {
-    if (typeof ForgeHub !== "undefined") {
-      const ok = await ForgeHub.requireMember();
-      if (!ok) return;
-    }
+    if (window.__supernovaCharged) { supernova = 0.1; window.__supernovaCharged = false; }
+    if (typeof ForgeHub !== "undefined") { const ok = await ForgeHub.requireMember(); if (!ok) return; }
     startGame();
   });
   document.getElementById("shieldBoostBtn").addEventListener("click", buyShieldBoost);
+  document.getElementById("superBtn").addEventListener("click", buySupernova);
+  renderLeaderboard();
   resize();
 })();
 </script>
