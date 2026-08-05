@@ -44,7 +44,7 @@
     <h1>Forge your <span class="grad-text">on-chain</span> gaming identity.</h1>
     <p class="lead">Connect one wallet and your plays, upgrades and membership live permanently on Arc Testnet. One identity, every game. Real USDC payments, verified on the explorer.</p>
     <div class="cta">
-      <a class="btn primary lg" href="#games">🎮 Explore Games</a>
+      <a class="btn primary lg" href="games.html">🎮 Explore Games</a>
       <button class="btn ghost lg" id="connectHero">⚡ Connect Wallet</button>
     </div>
     <div class="hero-stats">
@@ -64,12 +64,6 @@
       <div class="feat"><div class="fi">🔗</div><h4>On-chain truth</h4><p>Every payment is a real Arc Testnet transaction. Nothing faked, nothing hidden.</p></div>
       <div class="feat"><div class="fi">🌐</div><h4>Built on Arc</h4><p>USDC-native testnet. Connect, play, and verify on the explorer.</p></div>
     </div>
-  </section>
-
-  <!-- GAMES -->
-  <section class="games-wrap" id="games">
-    <div class="fh-sec-head"><h2>Games</h2><span class="sub" id="gamesHint">Connect to play</span></div>
-    <div class="game-grid" id="gameGrid"></div>
   </section>
 
   <!-- PROFILE TEASER -->
@@ -96,38 +90,7 @@
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
 <script src="forge.js"></script>
 <script>
-  const GAMES = [
-    { id:"forge-clicker", title:"Forge Clicker", emoji:"🔨", desc:"Click the anvil, forge power, upgrade your hammer.", path:"games/forge-clicker.html", price:"0.1 USDC / upgrade", diff:"Easy", players:"1", reward:"Power Gems" },
-    { id:"tower-archer", title:"Tower Archer", emoji:"🏹", desc:"Defend the tower. Spend USDC to upgrade your bow.", path:"games/tower-archer/index.html", price:"0.01–0.2 USDC", diff:"Medium", players:"1", reward:"Boss Rush · Rain of Arrows" },
-    { id:"derin-sular", title:"Derin Sular", emoji:"🎣", desc:"Cast your line, catch fish, upgrade gear with USDC.", path:"games/derin-sular.html", price:"0.1–0.2 USDC", diff:"Relaxed", players:"1", reward:"Golden Lure · Mystery Crate" },
-    { id:"star-catcher", title:"Star Catcher", emoji:"⭐", desc:"Catch stars, dodge bombs. Score logged on-chain.", path:"games/star-catcher.html", price:"0.1–2 USDC", diff:"Hard", players:"1", reward:"Shield Boost · Supernova" }
-  ];
-
-  function renderGames(){
-    const grid = document.getElementById("gameGrid");
-    grid.innerHTML = "";
-    for (const g of GAMES){
-      const a = document.createElement("a");
-      a.className = "game-card"; a.href = g.path;
-      a.innerHTML = `
-        <div class="art">${g.emoji}<span class="diff">${g.diff}</span><span class="status live">● Live</span></div>
-        <div class="body">
-          <h3>${g.emoji} ${g.title}</h3>
-          <div class="desc">${g.desc}</div>
-          <div class="meta"><span>👥 <b>${g.players}</b></span><span>🎁 <b>${g.reward}</b></span></div>
-          <div class="foot"><span class="price">${g.price}</span><span class="btn primary sm">Play →</span></div>
-        </div>`;
-      grid.appendChild(a);
-    }
-  }
-  renderGames();
-
-  // Hero connect
-  const ch = document.getElementById("connectHero");
-  ch.addEventListener("click", async () => {
-    try { await ForgeHub.connectWallet(); ForgeHub.refreshBalance(); ForgeHub.renderNav(); }
-    catch(e){ ForgeHub.notify(e.message || String(e), "error"); }
-  });
+  // Hero connect/play button is managed by forge.js renderNav() (swaps based on wallet state).
 
   // Profile teaser (real ledger data)
   async function renderTeaser(){
@@ -136,7 +99,6 @@
     if (!ForgeHub.isConnected()){
       idEl.innerHTML = '<div class="pt-empty">Connect your wallet to see your on-chain identity.</div>';
       acEl.innerHTML = '<div class="pt-empty">No on-chain activity yet.</div>';
-      document.getElementById("gamesHint").textContent = "Connect to play";
       return;
     }
     const addr = ForgeHub.address;
@@ -151,7 +113,6 @@
     acEl.innerHTML = txs.length
       ? txs.slice(0,5).map(t => `<div class="pt-row"><span class="k">${t.itemId} · ${t.gameId}</span><span class="v">${t.amountUSDC} USDC</span></div>`).join("")
       : '<div class="pt-empty">No on-chain activity yet — make your first purchase.</div>';
-    document.getElementById("gamesHint").textContent = "4 games ready";
   }
   // re-render teaser when wallet connects (nav auto-renders via forge.js)
   const _origRenderNav = ForgeHub.renderNav;

@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Games — ForgeHub</title>
+  <link rel="stylesheet" id="forge-ui-css" href="forge-ui.css" />
+  <!-- anti-FOUC -->
+  <style id="fh-anti-fouc">
+    html,body{margin:0;background:#070b14;color:#eaf0ff;}
+    a{color:inherit;text-decoration:none;}
+    body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;}
+  </style>
+  <style>
+    .games-hero{padding:34px 0 8px;}
+    .games-hero h1{font-size:clamp(30px,5vw,46px);letter-spacing:-.02em;margin:0;}
+    .games-hero p{color:var(--mut);margin-top:12px;max-width:60ch;font-size:16px;}
+    .filters{display:flex;gap:10px;flex-wrap:wrap;margin:26px 0 30px;}
+    .chip{border:1px solid var(--line);background:var(--panel);color:var(--mut);padding:9px 16px;border-radius:999px;font-weight:700;font-size:13px;cursor:pointer;transition:all .18s var(--ease);}
+    .chip:hover{border-color:var(--acc2);color:var(--txt);transform:translateY(-1px);}
+    .chip.active{background:var(--grad);color:#0a0f1c;border-color:transparent;box-shadow:var(--shadow-glow);}
+    .game-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;}
+    .game-card{position:relative;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--panel);overflow:hidden;display:flex;flex-direction:column;transition:transform .22s var(--ease),border-color .22s,box-shadow .22s;animation:fadeUp .5s var(--ease) both;}
+    .game-card:hover{transform:translateY(-6px);border-color:var(--acc);box-shadow:var(--shadow-lg);}
+    .game-card .art{height:140px;display:grid;place-items:center;font-size:62px;position:relative;background:
+      radial-gradient(600px 200px at 20% -20%,rgba(245,158,11,.18),transparent 60%),
+      radial-gradient(600px 220px at 90% 0%,rgba(106,215,255,.16),transparent 60%),
+      linear-gradient(135deg,var(--panel2),var(--panel3));}
+    .game-card .art .diff{position:absolute;top:12px;left:12px;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(7,11,20,.7);border:1px solid var(--line);text-transform:uppercase;letter-spacing:.06em;}
+    .game-card .art .status{position:absolute;top:12px;right:12px;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(52,211,153,.14);color:var(--ok);border:1px solid rgba(52,211,153,.4);}
+    .game-card .body{padding:18px;display:flex;flex-direction:column;gap:10px;flex:1;}
+    .game-card h3{font-size:19px;margin:0;}
+    .game-card .desc{color:var(--mut);font-size:13px;line-height:1.5;flex:1;}
+    .game-card .meta{display:flex;gap:14px;font-size:12px;color:var(--mut2);}
+    .game-card .meta b{color:var(--txt);}
+    .game-card .foot{display:flex;align-items:center;justify-content:space-between;margin-top:6px;padding-top:14px;border-top:1px solid var(--line);}
+    .game-card .price{font-weight:800;font-size:13px;color:var(--acc);}
+    .game-card .play{padding:8px 16px;border-radius:11px;}
+    .game-card.hide{display:none;}
+    .games-empty{display:none;text-align:center;padding:50px 20px;color:var(--mut);border:1px dashed var(--line);border-radius:var(--r-md);}
+    .games-empty.show{display:block;}
+    @media(max-width:620px){.game-grid{grid-template-columns:1fr;}}
+  </style>
+</head>
+<body>
+<main class="fh-main">
+  <section class="games-hero">
+    <h1>Games</h1>
+    <p>One wallet, every game. Pick a title, connect, and your plays, upgrades and membership live permanently on Arc Testnet. All payments are real testnet USDC — verified on the explorer.</p>
+    <div class="filters" id="filters">
+      <button class="chip active" data-filter="all">All</button>
+      <button class="chip" data-filter="Easy">Easy</button>
+      <button class="chip" data-filter="Medium">Medium</button>
+      <button class="chip" data-filter="Hard">Hard</button>
+      <button class="chip" data-filter="Relaxed">Relaxed</button>
+    </div>
+  </section>
+
+  <div class="game-grid" id="gameGrid"></div>
+  <div class="games-empty" id="gamesEmpty">No games match this filter yet.</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script src="forge.js"></script>
+<script>
+  const GAMES = [
+    { id:"forge-clicker", title:"Forge Clicker", emoji:"🔨", desc:"Click the anvil, forge power, upgrade your hammer.", path:"games/forge-clicker.html", price:"0.1 USDC / upgrade", diff:"Easy", players:"1", reward:"Power Gems" },
+    { id:"tower-archer", title:"Tower Archer", emoji:"🏹", desc:"Defend the tower. Spend USDC to upgrade your bow.", path:"games/tower-archer/index.html", price:"0.01–0.2 USDC", diff:"Medium", players:"1", reward:"Boss Rush · Rain of Arrows" },
+    { id:"derin-sular", title:"Derin Sular", emoji:"🎣", desc:"Cast your line, catch fish, upgrade gear with USDC.", path:"games/derin-sular.html", price:"0.1–0.2 USDC", diff:"Relaxed", players:"1", reward:"Golden Lure · Mystery Crate" },
+    { id:"star-catcher", title:"Star Catcher", emoji:"⭐", desc:"Catch stars, dodge bombs. Score logged on-chain.", path:"games/star-catcher.html", price:"0.1–2 USDC", diff:"Hard", players:"1", reward:"Shield Boost · Supernova" }
+  ];
+
+  function renderGames(){
+    const grid = document.getElementById("gameGrid");
+    grid.innerHTML = "";
+    GAMES.forEach((g, i) => {
+      const a = document.createElement("a");
+      a.className = "game-card"; a.href = g.path; a.dataset.diff = g.diff;
+      a.style.animationDelay = (i * 0.06) + "s";
+      a.innerHTML = `
+        <div class="art">${g.emoji}<span class="diff">${g.diff}</span><span class="status">● Live</span></div>
+        <div class="body">
+          <h3>${g.emoji} ${g.title}</h3>
+          <div class="desc">${g.desc}</div>
+          <div class="meta"><span>👥 <b>${g.players}</b></span><span>🎁 <b>${g.reward}</b></span></div>
+          <div class="foot"><span class="price">${g.price}</span><a class="btn primary sm play" href="${g.path}">Play →</a></div>
+        </div>`;
+      grid.appendChild(a);
+    });
+  }
+
+  function setupFilters(){
+    const chips = document.querySelectorAll("#filters .chip");
+    const cards = () => document.querySelectorAll("#gameGrid .game-card");
+    const empty = document.getElementById("gamesEmpty");
+    chips.forEach(c => c.addEventListener("click", () => {
+      chips.forEach(x => x.classList.remove("active"));
+      c.classList.add("active");
+      const f = c.dataset.filter;
+      let visible = 0;
+      cards().forEach(card => {
+        const show = (f === "all" || card.dataset.diff === f);
+        card.classList.toggle("hide", !show);
+        if (show) visible++;
+      });
+      empty.classList.toggle("show", visible === 0);
+    }));
+  }
+
+  renderGames();
+  setupFilters();
+</script>
+</body>
+</html>

@@ -36,7 +36,7 @@ const ERC20_ABI = [
 // Nav definition (single source of truth)
 const FH_PAGES = [
   { id: "home",   label: "Home",        href: "index.html",            icon: "🏠" },
-  { id: "games",  label: "Games",       href: "index.html#games",      icon: "🎮" },
+  { id: "games",  label: "Games",       href: "games.html",              icon: "🎮" },
   { id: "leaderboard", label: "Leaderboard", href: "leaderboard.html", icon: "🏆" },
   { id: "achievements", label: "Achievements", href: "achievements.html", icon: "🎯" },
   { id: "profile", label: "Profile",    href: "profile.html",          icon: "👤" },
@@ -294,6 +294,7 @@ function recordScore(gameId, score, meta = {}){
 function currentPageId(){
   const f = location.pathname.split("/").pop() || "index.html";
   if (f === "index.html") return "home";
+  if (f.startsWith("games")) return "games";
   if (f.startsWith("leaderboard")) return "leaderboard";
   if (f.startsWith("achievements")) return "achievements";
   if (f.startsWith("profile")) return "profile";
@@ -352,11 +353,27 @@ function renderNav(){
     refreshWalletMenu();
   } else {
     right.innerHTML = `<button class="btn primary sm" id="fhConnect">⚡ Connect Wallet</button>
-      <a class="btn ghost sm" href="index.html#games">Browse Games</a>`;
+      <a class="btn ghost sm" href="games.html">Browse Games</a>`;
     right.querySelector("#fhConnect").addEventListener("click", async () => {
       try { await connectWallet(); renderNav(); await refreshBalance(); }
       catch(e){ notify(e.message||String(e), "error"); }
     });
+  }
+  // Hero connect/play button (home page) — swap based on wallet state.
+  const hero = document.getElementById("connectHero");
+  if (hero){
+    if (isConnected()){
+      hero.textContent = "🎮 Play Games";
+      hero.className = "btn primary lg";
+      hero.onclick = () => { window.location.href = "games.html"; };
+    } else {
+      hero.textContent = "⚡ Connect Wallet";
+      hero.className = "btn ghost lg";
+      hero.onclick = async () => {
+        try { await connectWallet(); renderNav(); await refreshBalance(); }
+        catch(e){ notify(e.message||String(e), "error"); }
+      };
+    }
   }
 }
 async function refreshBalance(){
@@ -422,10 +439,41 @@ function ensureBackButton(){
     document.body.appendChild(a);
   }
 }
+// Smooth SPA-style transitions for internal navigation (no jarring white flash).
+let fhTransitioning = false;
+function enablePageTransitions(){
+  const isInternal = (href) => {
+    if (!href) return false;
+    if (href.startsWith("http") || href.startsWith("//") || href.startsWith("mailto:") || href.startsWith("#")) return false;
+    if (href.includes("arcscan.app") || href.includes("testnet.arcscan")) return false;
+    return href.length > 0;
+  };
+  document.addEventListener("click", (e) => {
+    if (fhTransitioning) { e.preventDefault(); return; }
+    const a = e.target.closest("a");
+    if (!a) return;
+    const href = a.getAttribute("href");
+    if (a.target === "_blank" || a.hasAttribute("download")) return;
+    if (!isInternal(href)) return;
+    // same-page hash scrolls normally
+    if (href.startsWith("#")) return;
+    const samePage = href.split("#")[0] === location.pathname.split("/").pop() || href.split("#")[0].replace(/^\.\//,"") === location.pathname.split("/").pop();
+    if (samePage) return;
+    e.preventDefault();
+    fhTransitioning = true;
+    document.body.classList.add("fh-leaving");
+    const go = () => { window.location.href = a.href; };
+    setTimeout(go, 230);
+  }, true);
+  // fade-in on arrival
+  document.body.classList.add("fh-entering");
+  requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("fh-entering")));
+}
 function bootForge(){
   ensureStyles();
   buildNav();
   ensureBackButton();
+  enablePageTransitions();
   // Swallow stray rejections (e.g. user closing wallet popup) so they never surface as phantom errors.
   window.addEventListener("unhandledrejection", (e) => {
     const m = (e.reason && (e.reason.message || e.reason)) + "";
