@@ -359,25 +359,16 @@ function renderNav(){
       catch(e){ notify(e.message||String(e), "error"); }
     });
   }
-  // Hero connect/play button (home page) — swap based on wallet state, no flash.
+  // Hero CTA — single clear action. Nav already holds Connect Wallet, so the hero never duplicates it.
   const hero = document.getElementById("connectHero");
   if (hero){
     hero.style.visibility = "visible";
-    if (isConnected()){
-      // Wallet already in nav — hero shows a single primary "Play Games" action; hide the redundant secondary.
-      hero.hidden = true;
-      const explore = document.querySelector(".hero .cta a.btn.primary");
-      if (explore){ explore.textContent = "🎮 Play Games"; explore.href = "games.html"; }
-    } else {
-      hero.hidden = false;
-      hero.className = "btn ghost lg";
-      hero.textContent = "⚡ Connect Wallet";
-      hero.onclick = async () => {
-        try { await connectWallet(); renderNav(); await refreshBalance(); }
-        catch(e){ notify(e.message||String(e), "error"); }
-      };
-      const explore = document.querySelector(".hero .cta a.btn.primary");
-      if (explore){ explore.textContent = "🎮 Explore Games"; explore.href = "games.html"; }
+    // Hide the hero secondary button entirely; one primary CTA (Explore/Play Games) is enough.
+    hero.hidden = true;
+    const explore = document.querySelector(".hero .cta a.btn.primary");
+    if (explore){
+      explore.textContent = isConnected() ? "🎮 Play Games" : "🎮 Explore Games";
+      explore.href = "games.html";
     }
   }
 }
