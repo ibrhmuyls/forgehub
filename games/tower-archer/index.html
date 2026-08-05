@@ -17,32 +17,22 @@
 
         <!-- Start Screen -->
         <div id="start-screen" class="screen active">
-            <div class="screen-content">
+            <div class="screen-content start-screen-content">
+                <div class="start-badge">⚒ ForgeHub · Arc Testnet</div>
                 <h1 class="game-title">Tower Archer</h1>
                 <p class="game-subtitle">Defend the Arc Testnet Tower</p>
-                <div class="start-controls">
-                    <button id="start-game-btn" class="btn btn-large btn-primary">Start Game</button>
-                    <button id="how-to-play-btn" class="btn btn-large btn-secondary">How to Play</button>
+
+                <div class="quick-hints">
+                    <div class="hint"><span class="hint-ic">🏹</span><span>Aim with mouse,<br>click to shoot</span></div>
+                    <div class="hint"><span class="hint-ic">🏰</span><span>Stop enemies<br>before they reach</span></div>
+                    <div class="hint"><span class="hint-ic">💰</span><span>Upgrade your bow<br>with testnet USDC</span></div>
                 </div>
-                <div class="upgrades-preview">
-                    <h3>Available Upgrades</h3>
-                    <div class="upgrade-items">
-                        <div class="upgrade-item">
-                            <span class="upgrade-icon">🎯</span>
-                            <span class="upgrade-name">Faster Bow</span>
-                            <span class="upgrade-cost">5 USDC</span>
-                        </div>
-                        <div class="upgrade-item">
-                            <span class="upgrade-icon">⚡</span>
-                            <span class="upgrade-name">Power Arrows</span>
-                            <span class="upgrade-cost">10 USDC</span>
-                        </div>
-                        <div class="upgrade-item">
-                            <span class="upgrade-icon">🔥</span>
-                            <span class="upgrade-name">Fire Arrows</span>
-                            <span class="upgrade-cost">15 USDC</span>
-                        </div>
-                    </div>
+
+                <div id="member-status" class="member-status"></div>
+
+                <div class="start-controls">
+                    <button id="start-game-btn" class="btn btn-large btn-primary">▶ Start Game</button>
+                    <button id="how-to-play-btn" class="btn btn-large btn-secondary">How to Play</button>
                 </div>
             </div>
         </div>

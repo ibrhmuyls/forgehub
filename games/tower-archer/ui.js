@@ -32,6 +32,19 @@ class GameUI {
         document.getElementById('retry-btn').addEventListener('click', () => this.retry());
         document.getElementById('menu-from-gameover-btn').addEventListener('click', () => this.quitToMenu());
         this.setupSpeedButton();
+        this.renderMemberStatus();
+    }
+
+    renderMemberStatus() {
+        const el = document.getElementById('member-status');
+        if (!el) return;
+        if (typeof ForgeHub === 'undefined' || !ForgeHub.isConnected()) {
+            el.className = 'member-status warn';
+            el.textContent = '🔌 Connect a wallet to save scores on-chain';
+        } else {
+            el.className = 'member-status ok';
+            el.textContent = '✓ Connected as ' + ForgeHub.shortAddr(ForgeHub.address);
+        }
     }
 
     showScreen(name) {
@@ -47,6 +60,7 @@ class GameUI {
     quitToMenu() {
         this.overlays.pause.classList.add('hidden');
         this.showScreen('start');
+        this.renderMemberStatus();
         if (window.game) window.game.destroy();
     }
 
