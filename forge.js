@@ -359,20 +359,25 @@ function renderNav(){
       catch(e){ notify(e.message||String(e), "error"); }
     });
   }
-  // Hero connect/play button (home page) — swap based on wallet state.
+  // Hero connect/play button (home page) — swap based on wallet state, no flash.
   const hero = document.getElementById("connectHero");
   if (hero){
+    hero.style.visibility = "visible";
     if (isConnected()){
-      hero.textContent = "🎮 Play Games";
-      hero.className = "btn primary lg";
-      hero.onclick = () => { window.location.href = "games.html"; };
+      // Wallet already in nav — hero shows a single primary "Play Games" action; hide the redundant secondary.
+      hero.hidden = true;
+      const explore = document.querySelector(".hero .cta a.btn.primary");
+      if (explore){ explore.textContent = "🎮 Play Games"; explore.href = "games.html"; }
     } else {
-      hero.textContent = "⚡ Connect Wallet";
+      hero.hidden = false;
       hero.className = "btn ghost lg";
+      hero.textContent = "⚡ Connect Wallet";
       hero.onclick = async () => {
         try { await connectWallet(); renderNav(); await refreshBalance(); }
         catch(e){ notify(e.message||String(e), "error"); }
       };
+      const explore = document.querySelector(".hero .cta a.btn.primary");
+      if (explore){ explore.textContent = "🎮 Explore Games"; explore.href = "games.html"; }
     }
   }
 }
@@ -442,28 +447,25 @@ function ensureBackButton(){
 // Smooth SPA-style transitions for internal navigation (no jarring white flash).
 let fhTransitioning = false;
 function enablePageTransitions(){
-  const isInternal = (href) => {
-    if (!href) return false;
-    if (href.startsWith("http") || href.startsWith("//") || href.startsWith("mailto:") || href.startsWith("#")) return false;
-    if (href.includes("arcscan.app") || href.includes("testnet.arcscan")) return false;
-    return href.length > 0;
+  const pageName = (href) => {
+    if (!href) return null;
+    const clean = href.split("#")[0].replace(/^\.\//, "").replace(/^\//, "");
+    if (!clean || clean === "index.html") return "index.html";
+    return clean;
   };
   document.addEventListener("click", (e) => {
-    if (fhTransitioning) { e.preventDefault(); return; }
+    if (fhTransitioning || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest("a");
-    if (!a) return;
+    if (!a || a.target === "_blank" || a.hasAttribute("download")) return;
     const href = a.getAttribute("href");
-    if (a.target === "_blank" || a.hasAttribute("download")) return;
-    if (!isInternal(href)) return;
-    // same-page hash scrolls normally
-    if (href.startsWith("#")) return;
-    const samePage = href.split("#")[0] === location.pathname.split("/").pop() || href.split("#")[0].replace(/^\.\//,"") === location.pathname.split("/").pop();
-    if (samePage) return;
+    if (!href || href.startsWith("#") || href.startsWith("http") || href.startsWith("//") || href.startsWith("mailto:")) return;
+    if (href.includes("arcscan.app") || href.includes("testnet.arcscan")) return;
+    // same page (including hash anchors on same page) → let browser handle
+    if (pageName(href) === pageName(location.pathname.split("/").pop() || "index.html")) return;
     e.preventDefault();
     fhTransitioning = true;
     document.body.classList.add("fh-leaving");
-    const go = () => { window.location.href = a.href; };
-    setTimeout(go, 230);
+    setTimeout(() => { window.location.href = a.href; }, 260);
   }, true);
   // fade-in on arrival
   document.body.classList.add("fh-entering");
