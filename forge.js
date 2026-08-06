@@ -309,18 +309,15 @@ function currentPageId(){
 }
 function buildNav(){
   const page = currentPageId();
-  // depth-aware root path so the brand always returns to the hub from any subfolder (e.g. games/tower-archer/)
-  const depth = (location.pathname.replace(/\/[^/]*$/, "").match(/\//g) || []).length - 1;
-  const rootHref = depth > 0 ? "../".repeat(depth) + "index.html" : "index.html";
   const nav = document.createElement("nav");
   nav.className = "fh-nav";
   nav.setAttribute("aria-label", "Primary");
   nav.innerHTML = `
     <div class="nav-inner">
-      <a class="fh-brand" href="${rootHref}"><span class="mark">⚒</span> ForgeHub</a>
+      <a class="fh-brand" href="/index.html"><span class="mark">⚒</span> ForgeHub</a>
       <button class="nav-burger" aria-label="Menu" aria-expanded="false">☰</button>
       <div class="nav-links" id="fhNavLinks">
-        ${FH_PAGES.map(p => `<a href="${fhHref(p.href)}" class="${p.id === page ? "active" : ""}" aria-current="${p.id === page ? "page" : "false"}"><span aria-hidden="true">${p.icon}</span> ${p.label}</a>`).join("")}
+        ${FH_PAGES.map(p => `<a href="${p.href}" class="${p.id === page ? "active" : ""}" aria-current="${p.id === page ? "page" : "false"}"><span aria-hidden="true">${p.icon}</span> ${p.label}</a>`).join("")}
       </div>
       <div class="nav-right" id="fhNavRight"></div>
     </div>
