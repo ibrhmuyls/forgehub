@@ -120,7 +120,7 @@
 
     // Highest scores
     const scores = ForgeHub.getScores().filter(s=>s.addr===ForgeHub.address).sort((a,b)=>b.score-a.score).slice(0,5);
-    const NAMES = { "star-catcher":"⭐ Star Catcher","forge-clicker":"🔨 Forge Clicker","tower-archer":"🏹 Tower Archer","derin-sular":"🎣 Derin Sular" };
+    const NAMES = { "star-catcher":"⭐ Star Catcher","forge-clicker":"🔨 Forge Clicker","tower-archer":"🏹 Tower Archer","derin-sular":"🎣 Deep Waters" };
     document.getElementById("scoresBox").innerHTML = scores.length
       ? scores.map(s=>`<div class="pt-row"><span class="k">${NAMES[s.gameId]||s.gameId}</span><span class="v">${s.score}</span></div>`).join("")
       : '<div class="pt-empty">No scores recorded yet.</div>';
