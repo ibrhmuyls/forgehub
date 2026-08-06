@@ -6,6 +6,9 @@
    ============================================================ */
 
 :root{
+  /* Height of the injected ForgeHub top nav. Game shells subtract this so
+     their play area always fits the remaining viewport (no clipped controls). */
+  --fh-nav-h:86px;
   --bg:#070b14;
   --bg2:#0b1120;
   --panel:#0f1729;

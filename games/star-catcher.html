@@ -13,8 +13,9 @@
     overflow: hidden;
     color: #e8ecff;
     -webkit-tap-highlight-color: transparent;
+    display: flex; flex-direction: column;
   }
-  #wrap { position: relative; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+  #wrap { position: relative; flex: 1 1 auto; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
   canvas { display: block; background: radial-gradient(circle at 50% 30%, #11163a 0%, #05060f 70%); touch-action: none; }
 
   /* ---- overlays with smooth transitions ---- */
@@ -113,8 +114,8 @@
 
 <div id="forge-gate" style="display:none;position:fixed;inset:0;z-index:9999;background:#05060fee;backdrop-filter:blur(6px);align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;color:#e8ecff;font-family:system-ui,sans-serif;">
   <div style="font-size:28px;font-weight:700;">⚒ ForgeHub</div>
-  <div style="max-width:420px;line-height:1.6;">Bu oyun ForgeHub platformunun parçası. Oynamak için önce üye olman gerekiyor (1 USDC testnet).</div>
-  <a href="../index.html" style="background:#6ad7ff;color:#05060f;padding:12px 24px;border-radius:10px;font-weight:700;text-decoration:none;">Hub'a git ve üye ol</a>
+  <div style="max-width:420px;line-height:1.6;">This game is part of the ForgeHub platform. You must join first to play (1 USDC testnet).</div>
+  <a href="../index.html" style="background:#6ad7ff;color:#05060f;padding:12px 24px;border-radius:10px;font-weight:700;text-decoration:none;">Go to Hub &amp; Join</a>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
 <script src="../forge.js"></script>
@@ -353,14 +354,14 @@
   // Supernova: clears all bombs on screen + grants 3s shield, costs 2 USDC.
   async function buySupernova() {
     try {
-      if (typeof ForgeHub === "undefined") { alert("Cüzdan yüklenemedi."); return; }
+      if (typeof ForgeHub === "undefined") { alert("Wallet not loaded."); return; }
       const ok = await ForgeHub.txFlow({
         gameId: "star-catcher", itemId: "supernova", amountUSDC: "2", label: "Supernova — 2 USDC",
-        onConfirmed: () => { window.__supernovaCharged = true; ForgeHub.notify("Supernova yüklendi! Oyun başlayınca aktif olur.", "success"); }
+        onConfirmed: () => { window.__supernovaCharged = true; ForgeHub.notify("Supernova loaded! Active when the game starts.", "success"); }
       });
       const b = document.getElementById("superBtn");
       if (ok && b) { b.textContent = "✅ Supernova ready"; b.disabled = true; }
-    } catch (e) { ForgeHub.notify("Ödeme başarısız: " + (e.message || e).slice(0, 60), "error"); }
+    } catch (e) { ForgeHub.notify("Payment failed: " + (e.message || e).slice(0, 60), "error"); }
   }
   function triggerSupernova() {
     items = items.filter(i => !i.bomb);
@@ -371,14 +372,14 @@
 
   async function buyShieldBoost() {
     try {
-      if (typeof ForgeHub === "undefined") { alert("Cüzdan yüklenemedi."); return; }
+      if (typeof ForgeHub === "undefined") { alert("Wallet not loaded."); return; }
       const ok = await ForgeHub.txFlow({
         gameId: "star-catcher", itemId: "shield-boost", amountUSDC: "0.1", label: "Shield Boost — 0.1 USDC",
-        onConfirmed: () => { window.__shieldBoost = true; ForgeHub.notify("Shield Boost hazır! Oyunu başlatınca aktif olur.", "success"); }
+        onConfirmed: () => { window.__shieldBoost = true; ForgeHub.notify("Shield Boost ready! Active when the game starts.", "success"); }
       });
       const b = document.getElementById("shieldBoostBtn");
       if (ok && b) { b.textContent = "✅ Shield Boost ready"; b.disabled = true; }
-    } catch (e) { ForgeHub.notify("Ödeme başarısız: " + (e.message || e).slice(0, 60), "error"); }
+    } catch (e) { ForgeHub.notify("Payment failed: " + (e.message || e).slice(0, 60), "error"); }
   }
 
   // --- Local leaderboard (top 5) + on-chain record of best ---

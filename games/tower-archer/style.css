@@ -32,7 +32,8 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-#app { height: 100vh; display: flex; flex-direction: column; }
+body{display:flex;flex-direction:column;height:100%;overflow:hidden}
+#app { flex:1 1 auto; min-height:0; display: flex; flex-direction: column; overflow: hidden; }
 
 /* HUD */
 #game-hud {
@@ -142,13 +143,13 @@ body {
 .instruction-text { font-size: 14px; }
 
 /* Play area */
-#game-screen { flex-direction: column; background: var(--bg); }
-#game-container { flex: 1; position: relative; overflow: hidden; }
+#game-screen { flex-direction: column; background: var(--bg); height: 100%; max-height: 100%; overflow: hidden; }
+#game-container { flex: 1 1 auto; min-height: 0; position: relative; overflow: hidden; }
 #game-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 #game-controls {
   display: flex; align-items: center; justify-content: space-between;
   padding: 12px 16px; background: var(--glass); border-top: 1px solid var(--line);
-  backdrop-filter: blur(10px); gap: 10px; flex-wrap: wrap;
+  backdrop-filter: blur(10px); gap: 10px; flex-wrap: wrap; flex: 0 0 auto;
 }
 .control-group { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .control-group h4 { margin: 0 8px 0 0; color: var(--muted); font-size: 12px; }

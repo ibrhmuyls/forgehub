@@ -134,6 +134,8 @@ class GameUI {
         if (!window.game) {
             window.game = new TowerArcherGame(document.getElementById('game-canvas'));
         }
+        // The game screen is now visible; recompute canvas size so it fills the container.
+        if (window.game.resize) window.game.resize();
         window.game.start();
     }
 
