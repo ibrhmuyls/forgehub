@@ -33,15 +33,21 @@ const ERC20_ABI = [
   "function balanceOf(address account) view returns (uint256)"
 ];
 
-// Nav definition (single source of truth). Root-relative hrefs so links work from any subfolder.
+// Nav definition (single source of truth). Relative hrefs so links work from any subfolder (root or /games/X/).
 const FH_PAGES = [
-  { id: "home",   label: "Home",        href: "/index.html",            icon: "🏠" },
-  { id: "games",  label: "Games",       href: "/games.html",              icon: "🎮" },
-  { id: "leaderboard", label: "Leaderboard", href: "/leaderboard.html", icon: "🏆" },
-  { id: "achievements", label: "Achievements", href: "/achievements.html", icon: "🎯" },
-  { id: "profile", label: "Profile",    href: "/profile.html",          icon: "👤" },
-  { id: "settings", label: "Settings",  href: "/settings.html",        icon: "⚙️" }
+  { id: "home",   label: "Home",        href: "index.html",            icon: "🏠" },
+  { id: "games",  label: "Games",       href: "games.html",            icon: "🎮" },
+  { id: "leaderboard", label: "Leaderboard", href: "leaderboard.html", icon: "🏆" },
+  { id: "achievements", label: "Achievements", href: "achievements.html", icon: "🎯" },
+  { id: "profile", label: "Profile",    href: "profile.html",          icon: "👤" },
+  { id: "settings", label: "Settings",  href: "settings.html",         icon: "⚙️" }
 ];
+
+// Resolve a nav href correctly whether we are at root or inside /games/X/
+function fhHref(href) {
+  const inGame = location.pathname.includes("/games/");
+  return inGame ? "../" + href : href;
+}
 
 // ─── State ─────────────────────────────────────────────────
 let provider = null, signer = null, userAddress = null;
@@ -314,7 +320,7 @@ function buildNav(){
       <a class="fh-brand" href="${rootHref}"><span class="mark">⚒</span> ForgeHub</a>
       <button class="nav-burger" aria-label="Menu" aria-expanded="false">☰</button>
       <div class="nav-links" id="fhNavLinks">
-        ${FH_PAGES.map(p => `<a href="${p.href}" class="${p.id === page ? "active" : ""}" aria-current="${p.id === page ? "page" : "false"}"><span aria-hidden="true">${p.icon}</span> ${p.label}</a>`).join("")}
+        ${FH_PAGES.map(p => `<a href="${fhHref(p.href)}" class="${p.id === page ? "active" : ""}" aria-current="${p.id === page ? "page" : "false"}"><span aria-hidden="true">${p.icon}</span> ${p.label}</a>`).join("")}
       </div>
       <div class="nav-right" id="fhNavRight"></div>
     </div>
@@ -356,7 +362,7 @@ function renderNav(){
     refreshWalletMenu();
   } else {
     right.innerHTML = `<button class="btn primary sm" id="fhConnect">⚡ Connect Wallet</button>
-      <a class="btn ghost sm" href="games.html">Browse Games</a>`;
+      <a class="btn ghost sm" href="${fhHref("games.html")}">Browse Games</a>`;
     right.querySelector("#fhConnect").addEventListener("click", async () => {
       try { await connectWallet(); renderNav(); await refreshBalance(); }
       catch(e){ notify(e.message||String(e), "error"); }
