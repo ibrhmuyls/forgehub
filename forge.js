@@ -33,14 +33,14 @@ const ERC20_ABI = [
   "function balanceOf(address account) view returns (uint256)"
 ];
 
-// Nav definition (single source of truth)
+// Nav definition (single source of truth). Root-relative hrefs so links work from any subfolder.
 const FH_PAGES = [
-  { id: "home",   label: "Home",        href: "index.html",            icon: "🏠" },
-  { id: "games",  label: "Games",       href: "games.html",              icon: "🎮" },
-  { id: "leaderboard", label: "Leaderboard", href: "leaderboard.html", icon: "🏆" },
-  { id: "achievements", label: "Achievements", href: "achievements.html", icon: "🎯" },
-  { id: "profile", label: "Profile",    href: "profile.html",          icon: "👤" },
-  { id: "settings", label: "Settings",  href: "settings.html",        icon: "⚙️" }
+  { id: "home",   label: "Home",        href: "/index.html",            icon: "🏠" },
+  { id: "games",  label: "Games",       href: "/games.html",              icon: "🎮" },
+  { id: "leaderboard", label: "Leaderboard", href: "/leaderboard.html", icon: "🏆" },
+  { id: "achievements", label: "Achievements", href: "/achievements.html", icon: "🎯" },
+  { id: "profile", label: "Profile",    href: "/profile.html",          icon: "👤" },
+  { id: "settings", label: "Settings",  href: "/settings.html",        icon: "⚙️" }
 ];
 
 // ─── State ─────────────────────────────────────────────────
@@ -303,12 +303,15 @@ function currentPageId(){
 }
 function buildNav(){
   const page = currentPageId();
+  // depth-aware root path so the brand always returns to the hub from any subfolder (e.g. games/tower-archer/)
+  const depth = (location.pathname.replace(/\/[^/]*$/, "").match(/\//g) || []).length - 1;
+  const rootHref = depth > 0 ? "../".repeat(depth) + "index.html" : "index.html";
   const nav = document.createElement("nav");
   nav.className = "fh-nav";
   nav.setAttribute("aria-label", "Primary");
   nav.innerHTML = `
     <div class="nav-inner">
-      <a class="fh-brand" href="index.html"><span class="mark">⚒</span> ForgeHub</a>
+      <a class="fh-brand" href="${rootHref}"><span class="mark">⚒</span> ForgeHub</a>
       <button class="nav-burger" aria-label="Menu" aria-expanded="false">☰</button>
       <div class="nav-links" id="fhNavLinks">
         ${FH_PAGES.map(p => `<a href="${p.href}" class="${p.id === page ? "active" : ""}" aria-current="${p.id === page ? "page" : "false"}"><span aria-hidden="true">${p.icon}</span> ${p.label}</a>`).join("")}
@@ -422,22 +425,28 @@ function ensureStyles(){
 function ensureBackButton(){
   const inGame = location.pathname.includes("/games/");
   if (inGame && !document.getElementById("fhBack")){
-    const prefix = (location.pathname.split("/games/")[1] || "").includes("/") ? "../../" : "../";
     const a = document.createElement("a");
-    a.id = "fhBack"; a.className = "fh-back"; a.href = prefix + "index.html";
+    a.id = "fhBack"; a.className = "fh-back"; a.href = "/index.html";
     a.innerHTML = "← Back to ForgeHub";
     document.body.appendChild(a);
   }
 }
 // Smooth SPA-style transitions for internal navigation (no jarring white flash).
 let fhTransitioning = false;
+function resolveHref(href){
+  // Resolve any href to an absolute-ish "/..." form using current location, so comparison & navigation are correct from any subfolder.
+  if (!href || href.startsWith("/") || href.startsWith("http") || href.startsWith("#")) return href;
+  const base = location.pathname.replace(/\/[^/]*$/, "/");
+  let parts = (base + href).split("/");
+  const out = [];
+  for (const p of parts){
+    if (p === "" || p === ".") continue;
+    if (p === "..") out.pop();
+    else out.push(p);
+  }
+  return "/" + out.join("/");
+}
 function enablePageTransitions(){
-  const pageName = (href) => {
-    if (!href) return null;
-    const clean = href.split("#")[0].replace(/^\.\//, "").replace(/^\//, "");
-    if (!clean || clean === "index.html") return "index.html";
-    return clean;
-  };
   document.addEventListener("click", (e) => {
     if (fhTransitioning || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = e.target.closest("a");
@@ -445,16 +454,20 @@ function enablePageTransitions(){
     const href = a.getAttribute("href");
     if (!href || href.startsWith("#") || href.startsWith("http") || href.startsWith("//") || href.startsWith("mailto:")) return;
     if (href.includes("arcscan.app") || href.includes("testnet.arcscan")) return;
-    // same page (including hash anchors on same page) → let browser handle
-    if (pageName(href) === pageName(location.pathname.split("/").pop() || "index.html")) return;
+    const from = resolveHref("");      // current page absolute path
+    const to = resolveHref(href);       // target absolute path
+    // same page (including hash anchors) → let browser handle
+    if (to === from || to.startsWith(from + "#")) return;
     e.preventDefault();
     fhTransitioning = true;
     document.body.classList.add("fh-leaving");
-    setTimeout(() => { window.location.href = a.href; }, 260);
+    setTimeout(() => { window.location.href = to; }, 260);
   }, true);
   // fade-in on arrival
   document.body.classList.add("fh-entering");
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("fh-entering")));
+  // reset guard if navigation was cancelled/blocked
+  window.addEventListener("pageshow", () => { fhTransitioning = false; });
 }
 function bootForge(){
   ensureStyles();
