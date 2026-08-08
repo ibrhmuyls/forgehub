@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Star Catcher — ForgeHub</title>
+<title>Star Catcher — Playforge</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
@@ -31,9 +31,9 @@
 
   h1 {
     font-size: clamp(34px, 8vw, 66px); letter-spacing: 2px;
-    background: linear-gradient(90deg, #6ad7ff, #b18cff, #ff8ad8);
+    background: linear-gradient(90deg, #7c5cff, #b18cff, #3ddc97);
     -webkit-background-clip: text; background-clip: text; color: transparent;
-    text-shadow: 0 0 30px rgba(120,150,255,0.35);
+    text-shadow: 0 0 30px rgba(124,92,255,0.35);
     animation: floaty 3s ease-in-out infinite;
   }
   @keyframes floaty { 0%,100%{ transform: translateY(0); } 50%{ transform: translateY(-6px); } }
@@ -43,20 +43,20 @@
   .row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
   .btn {
     margin-top: 6px; padding: 14px 34px; font-size: 18px; font-weight: 600; letter-spacing: 1px;
-    color: #05060f; background: linear-gradient(90deg, #6ad7ff, #b18cff);
+    color: #08110a; background: linear-gradient(90deg, #7c5cff, #b18cff);
     border: none; border-radius: 999px; cursor: pointer;
     transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
-    box-shadow: 0 8px 28px rgba(120,150,255,0.4);
+    box-shadow: 0 8px 28px rgba(124,92,255,0.4);
   }
-  .btn:hover { transform: translateY(-3px); box-shadow: 0 14px 40px rgba(120,150,255,0.6); filter: brightness(1.08); }
+  .btn:hover { transform: translateY(-3px); box-shadow: 0 14px 40px rgba(124,92,255,0.6); filter: brightness(1.08); }
   .btn:active { transform: translateY(0) scale(0.97); }
   .btn.boost {
     background: linear-gradient(90deg, #1e293b, #2a2150);
-    color: #6ad7ff; border: 1px solid rgba(106,215,255,0.5);
-    box-shadow: 0 6px 20px rgba(106,215,255,0.18);
+    color: #b18cff; border: 1px solid rgba(124,92,255,0.5);
+    box-shadow: 0 6px 20px rgba(124,92,255,0.18);
     font-size: 15px; padding: 11px 22px;
   }
-  .btn.boost:hover { box-shadow: 0 10px 28px rgba(106,215,255,0.35); }
+  .btn.boost:hover { box-shadow: 0 10px 28px rgba(124,92,255,0.35); }
   .btn.boost:disabled { opacity: 0.55; cursor: default; transform: none; filter: none; }
   .btn.super {
     background: linear-gradient(90deg, #ff8ad8, #ffd86a);
@@ -113,9 +113,9 @@
 </div>
 
 <div id="forge-gate" style="display:none;position:fixed;inset:0;z-index:9999;background:#05060fee;backdrop-filter:blur(6px);align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;color:#e8ecff;font-family:system-ui,sans-serif;">
-  <div style="font-size:28px;font-weight:700;">⚒ ForgeHub</div>
-  <div style="max-width:420px;line-height:1.6;">This game is part of the ForgeHub platform. You must join first to play (1 USDC testnet).</div>
-  <a href="../index.html" style="background:#6ad7ff;color:#05060f;padding:12px 24px;border-radius:10px;font-weight:700;text-decoration:none;">Go to Hub &amp; Join</a>
+  <div style="font-size:28px;font-weight:700;">⚒ Playforge</div>
+  <div style="max-width:420px;line-height:1.6;">This game is part of the Playforge platform. You must join first to play (1 USDC testnet).</div>
+  <a href="../index.html" style="background:linear-gradient(135deg,#7c5cff,#a06bff);color:#08110a;padding:12px 24px;border-radius:10px;font-weight:700;text-decoration:none;">Go to Hub &amp; Join</a>
 </div>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
 <script src="../forge.js"></script>
@@ -317,11 +317,11 @@
         ctx.font = "16px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText(p.icon, it.x, it.y + 1);
       } else { drawStar(it.x, it.y, it.r, it.spin, "#ffd86a"); ctx.shadowBlur = 0; }
     }
-    for (let i = 0; i < player.trail.length; i++) { const t = player.trail[i]; const a = (i + 1) / player.trail.length * 0.35; ctx.globalAlpha = a; ctx.fillStyle = "#6ad7ff"; ctx.beginPath(); ctx.arc(t.x, t.y, player.r * (i / player.trail.length) * 0.8, 0, Math.PI * 2); ctx.fill(); }
+    for (let i = 0; i < player.trail.length; i++) { const t = player.trail[i]; const a = (i + 1) / player.trail.length * 0.35; ctx.globalAlpha = a; ctx.fillStyle = "#b18cff"; ctx.beginPath(); ctx.arc(t.x, t.y, player.r * (i / player.trail.length) * 0.8, 0, Math.PI * 2); ctx.fill(); }
     ctx.globalAlpha = 1;
     ctx.save(); ctx.translate(player.x, player.y);
-    if (shield > 0) { ctx.beginPath(); ctx.arc(0, 0, player.r + 10, 0, Math.PI * 2); ctx.strokeStyle = "rgba(106,255,196,0.8)"; ctx.lineWidth = 3; ctx.shadowColor = "#6affc4"; ctx.shadowBlur = 14; ctx.stroke(); ctx.shadowBlur = 0; }
-    ctx.shadowColor = "#6ad7ff"; ctx.shadowBlur = 20; ctx.fillStyle = magnet > 0 ? "#ff9fe0" : "#9fe3ff";
+    if (shield > 0) { ctx.beginPath(); ctx.arc(0, 0, player.r + 10, 0, Math.PI * 2); ctx.strokeStyle = "rgba(61,220,151,0.8)"; ctx.lineWidth = 3; ctx.shadowColor = "#3ddc97"; ctx.shadowBlur = 14; ctx.stroke(); ctx.shadowBlur = 0; }
+    ctx.shadowColor = "#b18cff"; ctx.shadowBlur = 20; ctx.fillStyle = magnet > 0 ? "#ff9fe0" : "#c4b5fd";
     ctx.beginPath(); ctx.moveTo(0, -player.r); ctx.lineTo(player.r * 0.8, player.r * 0.8); ctx.lineTo(0, player.r * 0.4); ctx.lineTo(-player.r * 0.8, player.r * 0.8); ctx.closePath(); ctx.fill();
     ctx.restore(); ctx.shadowBlur = 0;
     ctx.textAlign = "center"; ctx.textBaseline = "middle";

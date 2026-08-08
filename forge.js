@@ -1,5 +1,5 @@
 /* ============================================================
-   ForgeHub — shared core (production overhaul)
+   Playforge — shared core (production overhaul)
    - Navigation injection (consistent across all pages)
    - Wallet state + dropdown (connected / balance / switch / disconnect)
    - Unified transaction flow with explicit states:
@@ -82,11 +82,7 @@ function getProfile(){
   catch { return {}; }
 }
 function saveProfile(p){ localStorage.setItem(LS.profile, JSON.stringify(p)); }
-function getScores(){
-  try { return JSON.parse(localStorage.getItem(LS.scores) || "[]"); }
-  catch { return []; }
-}
-function saveScores(s){ localStorage.setItem(LS.scores, JSON.stringify(s.slice(0,50))); }
+function saveScores(s){ localStorage.setItem(LS.scores, JSON.stringify(s.slice(0,200))); }
 
 // Record a REAL confirmed action into the local ledger + profile + achievements.
 function recordTx({ kind, gameId, itemId, amountUSDC, txHash }){
@@ -115,7 +111,7 @@ const FH_ACHIEVEMENTS = [
   { id: "first-play", em: "🎮", title: "First Steps", desc: "Play your first game." },
   { id: "spender",    em: "💸", title: "Spender",      desc: "Spend 1 USDC on-chain." },
   { id: "whale",      em: "🐋", title: "Whale",        desc: "Spend 5 USDC on-chain." },
-  { id: "member",     em: "⚒",  title: "Forge Member", desc: "Register as a ForgeHub member." },
+  { id: "member",     em: "⚒",  title: "Forge Member", desc: "Register as a Playforge member." },
   { id: "gamer",      em: "🕹️", title: "Gamer",        desc: "Play 3 different games." },
   { id: "scorer",     em: "🏆", title: "High Scorer",  desc: "Reach 1000 points in any game." }
 ];
@@ -297,13 +293,34 @@ async function requireMember(){
 }
 
 // ─── Record a free score (no chain) — used by games for leaderboard ----------
+// Weekly season window (resets every Monday 00:00 UTC). Used for timed/competitive leaderboards.
+function seasonWeekStart(t = Date.now()){
+  const d = new Date(t); d.setUTCHours(0,0,0,0);
+  const day = (d.getUTCDay() + 6) % 7; // Monday = 0
+  d.setUTCDate(d.getUTCDate() - day);
+  return d.getTime();
+}
 function recordScore(gameId, score, meta = {}){
   const addr = userAddress || "anon";
   const scores = getScores();
-  scores.push({ gameId, score: Math.round(score), addr, name: "Player " + shortAddr(addr).slice(2,6).toUpperCase(), t: Date.now(), meta });
+  scores.push({ gameId, score: Math.round(score), addr, name: "Player " + shortAddr(addr).slice(2,6).toUpperCase(), t: Date.now(), season: seasonWeekStart(), meta });
   saveScores(scores);
   const p = getProfile(); p.gamesPlayed = (p.gamesPlayed||0)+1; saveProfile(p);
   checkAchievements();
+}
+// Get scores, optionally filtered to the current weekly season (for timed boards).
+function getScores(season = false){
+  try {
+    const all = JSON.parse(localStorage.getItem(LS.scores) || "[]");
+    if (!season) return all;
+    const ws = seasonWeekStart();
+    return all.filter(s => s.season === ws);
+  } catch { return []; }
+}
+function seasonInfo(){
+  const start = seasonWeekStart();
+  const end = start + 7*24*3600*1000;
+  return { start, end, label: "Week of " + new Date(start).toUTCString().slice(5,16) };
 }
 
 // ─── Navigation injection (single consistent shell) ────────
@@ -324,7 +341,7 @@ function buildNav(){
   nav.setAttribute("aria-label", "Primary");
   nav.innerHTML = `
     <div class="nav-inner">
-      <a class="fh-brand" href="/index.html"><span class="mark">${FH_LOGO_SVG}</span> ForgeHub</a>
+      <a class="fh-brand" href="/index.html"><span class="mark">${FH_LOGO_SVG}</span> Playforge</a>
       <button class="nav-burger" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div class="nav-links" id="fhNavLinks">
         ${FH_PAGES.map(p => `<a href="${p.href}" class="${p.id === page ? "active" : ""}" aria-current="${p.id === page ? "page" : "false"}"><span class="nav-ic" aria-hidden="true">${p.icon}</span> <span class="nav-txt">${p.label}</span></a>`).join("")}
@@ -440,7 +457,7 @@ function ensureBackButton(){
   if (inGame && !document.getElementById("fhBack")){
     const a = document.createElement("a");
     a.id = "fhBack"; a.className = "fh-back"; a.href = "/index.html";
-    a.innerHTML = "← Back to ForgeHub";
+    a.innerHTML = "← Back to Playforge";
     document.body.appendChild(a);
   }
 }
@@ -490,7 +507,7 @@ function bootForge(){
   // Swallow stray rejections (e.g. user closing wallet popup) so they never surface as phantom errors.
   window.addEventListener("unhandledrejection", (e) => {
     const m = (e.reason && (e.reason.message || e.reason)) + "";
-    if (!/4001|User rejected|No browser wallet/i.test(m)) console.warn("ForgeHub unhandled:", m.slice(0,120));
+    if (!/4001|User rejected|No browser wallet/i.test(m)) console.warn("Playforge unhandled:", m.slice(0,120));
     e.preventDefault && e.preventDefault();
   });
   if (window.ethereum){
@@ -506,11 +523,11 @@ function bootForge(){
 }
 
 // ─── Expose API ────────────────────────────────────────────
-window.ForgeHub = {
+window.Playforge = window.ForgeHub = {
   USDC_ADDRESS, CONTRACT_ADDRESS, CHAIN_ID, RPC_URL, EXPLORER_URL, MEMBERSHIP_FEE,
   connectWallet, isConnected, shortAddr, isRegistered, hasPaid, getUSDCBalance,
   getMemberStatus, getLocalStats, pay, notify, requireMember, txFlow,
-  recordScore, getProfile, getAchievements, getScores, refreshBalance, renderNav, bootForge,
+  recordScore, getProfile, getAchievements, getScores, seasonInfo, refreshBalance, renderNav, bootForge,
   get address(){ return userAddress; }
 };
 

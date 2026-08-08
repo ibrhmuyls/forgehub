@@ -3,15 +3,25 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Leaderboard — ForgeHub</title>
+<title>Leaderboard — Playforge</title>
 <link rel="stylesheet" id="forge-ui-css" href="forge-ui.css" />
 </head>
 <body>
 <main class="fh-main">
   <section class="fh-section">
     <div class="page-head">
-      <h1>🏆 Leaderboard</h1>
-      <div class="sub">Top scores across ForgeHub — recorded on-chain.</div>
+      <h1>Leaderboard</h1>
+      <div class="sub">Competitive weekly boards — resets every Monday. Recorded on-chain.</div>
+    </div>
+    <div class="panel" style="margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+      <div>
+        <div style="font-weight:800;font-size:15px;" id="seasonLabel">Weekly Race</div>
+        <div class="muted" style="font-size:13px" id="seasonTime">—</div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn ghost sm active" id="tabWeekly" onclick="setMode('weekly')">Weekly</button>
+        <button class="btn ghost sm" id="tabAll" onclick="setMode('all')">All-time</button>
+      </div>
     </div>
     <div class="grid-2">
       <div class="panel">
@@ -44,6 +54,8 @@
     "star-catcher":"⭐ Star Catcher", "forge-clicker":"🔨 Forge Clicker",
     "tower-archer":"🏹 Tower Archer", "derin-sular":"🎣 Deep Waters"
   };
+  let MODE = "weekly";
+  function setMode(m){ MODE = m; document.getElementById("tabWeekly").classList.toggle("active", m==="weekly"); document.getElementById("tabAll").classList.toggle("active", m==="all"); renderAll(); }
   function row(i, name, score, sub){
     return `<div class="list-row">
       <div class="rank-badge ${i===0?'gold':''}">${i+1}</div>
@@ -52,27 +64,39 @@
       <div style="font-weight:800;font-size:18px" class="grad-text">${score}</div>
     </div>`;
   }
+  function scoresFor(gameId){
+    const list = ForgeHub.getScores(MODE==="weekly");
+    return list.filter(s => s.gameId === gameId).sort((a,b)=>b.score-a.score).slice(0,8);
+  }
   function render(id, gameId){
     const el = document.getElementById(id);
-    const scores = ForgeHub.getScores().filter(s => s.gameId === gameId).sort((a,b)=>b.score-a.score).slice(0,8);
-    el.innerHTML = scores.length ? scores.map((s,i)=>row(i, s.name||"Player", s.score, "recorded on-chain")).join("")
-      : '<div class="empty"><div class="em">🏆</div>No scores yet. Play and set the first record!</div>';
+    const scores = scoresFor(gameId);
+    el.innerHTML = scores.length ? scores.map((s,i)=>row(i, s.name||"Player", s.score, (s.meta&&s.meta.stage?("Stage "+s.meta.stage):"recorded on-chain"))).join("")
+      : '<div class="empty"><div class="em">🏆</div>No scores this '+(MODE==="weekly"?"week":"period")+'. Play and set the first record!</div>';
   }
   function renderOverall(){
     const el = document.getElementById("lb-overall");
     const map = {};
-    ForgeHub.getScores().forEach(s => {
+    ForgeHub.getScores(MODE==="weekly").forEach(s => {
       const key = s.addr;
       map[key] = map[key] || { name: s.name, total: 0, games: new Set() };
       map[key].total += s.score; map[key].games.add(s.gameId);
     });
     const arr = Object.entries(map).map(([k,v])=>({addr:k, ...v, games:[...v.games]})).sort((a,b)=>b.total-a.total).slice(0,10);
     el.innerHTML = arr.length ? arr.map((p,i)=>row(i, p.name, p.total, p.games.length+" games")).join("")
-      : '<div class="empty"><div class="em">🌟</div>No players ranked yet.</div>';
+      : '<div class="empty"><div class="em">🌟</div>No players ranked this '+(MODE==="weekly"?"week":"period")+'.</div>';
   }
-  render("lb-star","star-catcher"); render("lb-clicker","forge-clicker");
-  render("lb-archer","tower-archer"); render("lb-fish","derin-sular");
-  renderOverall();
+  function renderAll(){ render("lb-star","star-catcher"); render("lb-clicker","forge-clicker"); render("lb-archer","tower-archer"); render("lb-fish","derin-sular"); renderOverall(); }
+  function tickSeason(){
+    try {
+      const info = ForgeHub.seasonInfo();
+      document.getElementById("seasonLabel").textContent = "Weekly Race · " + info.label;
+      const ms = info.end - Date.now();
+      if (ms > 0){ const d=Math.floor(ms/864e5), h=Math.floor(ms%864e5/36e5), m=Math.floor(ms%36e5/6e4); document.getElementById("seasonTime").textContent = `Resets in ${d}d ${h}h ${m}m`; }
+      else document.getElementById("seasonTime").textContent = "Resetting…";
+    } catch(e){}
+  }
+  renderAll(); tickSeason(); setInterval(tickSeason, 30000);
 </script>
 </body>
 </html>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Games — ForgeHub</title>
+  <title>Games — Playforge</title>
   <link rel="stylesheet" id="forge-ui-css" href="forge-ui.css" />
   <!-- anti-FOUC -->
   <style id="fh-anti-fouc">
@@ -22,9 +22,12 @@
     .game-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:20px;}
     .game-card{position:relative;border:1px solid var(--line);border-radius:var(--r-lg);background:var(--panel);overflow:hidden;display:flex;flex-direction:column;transition:transform .22s var(--ease),border-color .22s,box-shadow .22s;animation:fadeUp .5s var(--ease) both;}
     .game-card:hover{transform:translateY(-6px);border-color:var(--acc);box-shadow:var(--shadow-lg);}
-    .game-card .art{height:140px;display:grid;place-items:center;font-size:62px;position:relative;background:
-      radial-gradient(600px 200px at 20% -20%,rgba(245,158,11,.18),transparent 60%),
-      radial-gradient(600px 220px at 90% 0%,rgba(106,215,255,.16),transparent 60%),
+    .game-card .art .game-ic{display:grid;place-items:center;width:64px;height:64px;color:var(--acc);background:rgba(124,92,255,.10);border:1px solid rgba(124,92,255,.3);border-radius:16px;}
+    .game-card .art .game-ic svg{width:34px;height:34px;}
+    .game-card .body h3 .game-ic{display:inline-grid;vertical-align:middle;width:22px;height:22px;margin-right:6px;color:var(--acc2);}
+    .game-card .body h3 .game-ic svg{width:16px;height:16px;}
+      radial-gradient(600px 200px at 20% -20%,rgba(124,92,255,.18),transparent 60%),
+      radial-gradient(600px 220px at 90% 0%,rgba(61,220,151,.16),transparent 60%),
       linear-gradient(135deg,var(--panel2),var(--panel3));}
     .game-card .art .diff{position:absolute;top:12px;left:12px;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(7,11,20,.7);border:1px solid var(--line);text-transform:uppercase;letter-spacing:.06em;}
     .game-card .art .status{position:absolute;top:12px;right:12px;font-size:11px;font-weight:800;padding:4px 10px;border-radius:999px;background:rgba(52,211,153,.14);color:var(--ok);border:1px solid rgba(52,211,153,.4);}
@@ -64,11 +67,11 @@
 <script src="forge.js"></script>
 <script>
   const GAMES = [
-    { id:"forge-clicker", title:"Forge Clicker", emoji:"🔨", desc:"Click the anvil, forge power, upgrade your hammer.", path:"games/forge-clicker.html", price:"0.1 USDC / upgrade", diff:"Easy", players:"1", reward:"Power Gems" },
-    { id:"tower-archer", title:"Tower Archer", emoji:"🏹", desc:"Defend the tower. Spend USDC to upgrade your bow.", path:"games/tower-archer/index.html", price:"0.01–0.2 USDC", diff:"Medium", players:"1", reward:"Boss Rush · Rain of Arrows" },
-    { id:"derin-sular", title:"Deep Waters", emoji:"🎣", desc:"Cast your line, catch fish, upgrade gear with USDC.", path:"games/derin-sular.html", price:"0.1–0.2 USDC", diff:"Relaxed", players:"1", reward:"Golden Lure · Mystery Crate" },
-    { id:"star-catcher", title:"Star Catcher", emoji:"⭐", desc:"Catch stars, dodge bombs. Score logged on-chain.", path:"games/star-catcher.html", price:"0.1–2 USDC", diff:"Hard", players:"1", reward:"Shield Boost · Supernova" },
-    { id:"arcy-neon-runner", title:"Arcy — Neon Runner", emoji:"🏃", desc:"Outrun the future. Dodge spikes & rockets, chain power-ups across 10 levels.", path:"games/arcy-neon-runner/index.html", price:"Free · play now", diff:"Medium", players:"1", reward:"Magnet · Shield · Speed · Phantom" }
+    { id:"forge-clicker", title:"Forge Clicker", emoji:"🔨", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-2 4H6L4 8z"/><path d="M6 12h12l-1 3H7L6 12z"/><path d="M10 15v4M14 15v4"/></svg>', desc:"Click the anvil, forge power, upgrade your hammer.", path:"games/forge-clicker.html", price:"0.1 USDC / upgrade", diff:"Easy", players:"1", reward:"Power Gems" },
+    { id:"tower-archer", title:"Tower Archer", emoji:"🏹", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L17 7"/><path d="M14 5h4v4"/><path d="M5 19l3-1"/><path d="M16 8a3 3 0 1 0-3 3"/></svg>', desc:"Defend the tower. Spend USDC to upgrade your bow.", path:"games/tower-archer/index.html", price:"0.01–0.2 USDC", diff:"Medium", players:"1", reward:"Boss Rush · Rain of Arrows" },
+    { id:"derin-sular", title:"Deep Waters", emoji:"🎣", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12c2-3 4-3 6 0s4 3 6 0 4-3 4 0"/><path d="M12 12V5"/><path d="M12 5l-2 2M12 5l2 2"/></svg>', desc:"Cast your line, catch fish, upgrade gear with USDC.", path:"games/derin-sular.html", price:"0.1–0.2 USDC", diff:"Relaxed", players:"1", reward:"Golden Lure · Mystery Crate" },
+    { id:"star-catcher", title:"Star Catcher", emoji:"⭐", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.5L20 9l-4.5 3.2L17 18l-5-3-5 3 1.5-5.8L4 9l5.8-.5z" fill="currentColor" stroke="none"/></svg>', desc:"Catch stars, dodge bombs. Score logged on-chain.", path:"games/star-catcher.html", price:"0.1–2 USDC", diff:"Hard", players:"1", reward:"Shield Boost · Supernova" },
+    { id:"arcy-neon-runner", title:"Arcy — Neon Runner", emoji:"🏃", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="M11 9l3 2-1 4 3 3"/><path d="M11 9l-3 1-2 4"/><path d="M13 21l3-3"/></svg>', desc:"Outrun the future. Dodge spikes & rockets, chain power-ups across 10 levels.", path:"games/arcy-neon-runner/index.html", price:"Free · play now", diff:"Medium", players:"1", reward:"Magnet · Shield · Speed · Phantom" }
   ];
 
   function renderGames(){
@@ -79,11 +82,11 @@
       a.className = "game-card"; a.href = g.path; a.dataset.diff = g.diff;
       a.style.animationDelay = (i * 0.06) + "s";
       a.innerHTML = `
-        <div class="art">${g.emoji}<span class="diff">${g.diff}</span><span class="status">● Live</span></div>
+        <div class="art"><span class="game-ic">${g.icon}</span><span class="diff">${g.diff}</span><span class="status">● Live</span></div>
         <div class="body">
-          <h3>${g.emoji} ${g.title}</h3>
+          <h3><span class="game-ic sm">${g.icon}</span> ${g.title}</h3>
           <div class="desc">${g.desc}</div>
-          <div class="meta"><span>👥 <b>${g.players}</b></span><span>🎁 <b>${g.reward}</b></span></div>
+          <div class="meta"><span><b>${g.players}</b> playing</span><span><b>${g.reward}</b></span></div>
           <div class="foot"><span class="price">${g.price}</span><a class="btn primary sm play" href="${g.path}">Play →</a></div>
         </div>`;
       grid.appendChild(a);

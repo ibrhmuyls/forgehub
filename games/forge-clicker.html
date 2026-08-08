@@ -3,17 +3,18 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Forge Clicker — ForgeHub</title>
+<title>Forge Clicker — Playforge</title>
 <link rel="stylesheet" id="forge-ui-css" href="../forge-ui.css" />
 <style>
-  :root { --bg:#0b0f1a; --panel:#131a2b; --line:#243049; --txt:#e2e8f0; --mut:#94a3b8; --acc:#f59e0b; --acc2:#6ad7ff; }
+  :root { --bg:#0b0f1a; --panel:#131a2b; --line:#243049; --txt:#e2e8f0; --mut:#94a3b8; --acc:#7c5cff; --acc2:#3ddc97; --acc3:#b18cff; }
   * { box-sizing:border-box; }
   body { margin:0; font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); }
   .fh-main { max-width:780px; margin:0 auto; padding:30px 22px 60px; text-align:center; }
   button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--panel); color:var(--txt); padding:11px 18px; border-radius:11px; font-weight:600; transition:.15s; }
-  button.primary { background:var(--acc); color:#1a1206; border-color:var(--acc); }
+  button.primary { background:linear-gradient(135deg,#7c5cff,#a06bff); color:#08110a; border-color:transparent; box-shadow:0 6px 22px rgba(124,92,255,.3); }
   button:disabled { opacity:.5; cursor:not-allowed; }
-  .anvil { font-size:104px; cursor:pointer; user-select:none; margin:14px 0; transition:transform .05s; filter:drop-shadow(0 6px 18px rgba(245,158,11,.35)); }
+  .anvil { font-size:104px; cursor:pointer; user-select:none; margin:14px 0; transition:transform .05s; filter:drop-shadow(0 6px 18px rgba(124,92,255,.38)); }
+  .anvil svg { width:90px; height:90px; color:var(--acc); display:block; margin:0 auto; }
   .anvil:active { transform:scale(.9) rotate(-4deg); }
   .stat { font-size:34px; font-weight:800; }
   .muted { color:var(--mut); }
@@ -25,19 +26,19 @@
   @media(max-width:640px){ .grid2{grid-template-columns:1fr;} }
 
   /* Order / objective bar */
-  .order { background:linear-gradient(120deg,rgba(245,158,11,.12),rgba(106,215,255,.10)); border:1px solid var(--acc); border-radius:16px; padding:16px; margin-top:16px; position:relative; overflow:hidden; }
+  .order { background:linear-gradient(120deg,rgba(124,92,255,.14),rgba(61,220,151,.10)); border:1px solid var(--acc); border-radius:16px; padding:16px; margin-top:16px; position:relative; overflow:hidden; }
   .order h3 { margin:0 0 6px; font-size:16px; }
   .order .target { font-size:14px; color:var(--mut); }
   .order .target b { color:var(--acc2); font-size:18px; }
   .obar { height:12px; border-radius:8px; background:#0a1120; margin-top:10px; overflow:hidden; border:1px solid var(--line); }
-  .obar > i { display:block; height:100%; width:0%; background:linear-gradient(90deg,#f59e0b,#ff8a5c,#6ad7ff); transition:width .15s; }
+  .obar > i { display:block; height:100%; width:0%; background:linear-gradient(90deg,#7c5cff,#a06bff,#3ddc97); transition:width .15s; }
   .otimer { font-size:13px; color:var(--mut); margin-top:8px; }
   .otimer b { color:#ff6b6b; }
-  .combo { position:absolute; top:10px; right:14px; font-weight:800; color:var(--acc); font-size:14px; opacity:0; transition:.2s; }
+  .combo { position:absolute; top:10px; right:14px; font-weight:800; color:var(--acc3); font-size:14px; opacity:0; transition:.2s; }
   .combo.show { opacity:1; }
 
   /* floating combo / crit popup */
-  .pop { position:fixed; pointer-events:none; font-weight:800; font-size:20px; color:var(--acc); text-shadow:0 2px 8px rgba(0,0,0,.6); animation:floatUp .8s ease-out forwards; z-index:9999; }
+  .pop { position:fixed; pointer-events:none; font-weight:800; font-size:20px; color:var(--acc3); text-shadow:0 2px 8px rgba(0,0,0,.6); animation:floatUp .8s ease-out forwards; z-index:9999; }
   @keyframes floatUp { from { transform:translateY(0); opacity:1; } to { transform:translateY(-50px); opacity:0; } }
 
   .pill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; background:var(--line); color:var(--txt); }
@@ -50,18 +51,18 @@
 <main class="fh-main">
   <div id="gate" class="card panel" hidden></div>
   <div id="play" hidden>
-    <div class="muted">Power forged</div>
+    <div class="muted">Total power forged</div>
     <div class="stat" id="power">0</div>
-    <div class="anvil" id="anvil" title="Click to forge!">🔨</div>
+    <div class="anvil" id="anvil" title="Click to forge!"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-2 4H6L4 8z"/><path d="M6 12h12l-1 3H7L6 12z"/><path d="M10 15v4M14 15v4"/></svg></div>
     <div class="muted">Per click: <span id="perClick">1</span> <span id="critNote" class="muted"></span></div>
 
-    <!-- ORDER / OBJECTIVE -->
+    <!-- ORDER / OBJECTIVE (stage-scoped, resets each stage for internal balance) -->
     <div class="order">
       <div class="combo" id="comboTag">COMBO x2</div>
-      <h3>⚒ Forge Order — Stage <span id="stageNum">1</span></h3>
-      <div class="target">Forge <b id="targetNum">200</b> power before the timer runs out.</div>
+      <h3>Forge Order — Stage <span id="stageNum">1</span></h3>
+      <div class="target">Forge <b id="targetNum">120</b> power for this order before time runs out.</div>
       <div class="obar"><i id="obarFill"></i></div>
-      <div class="otimer">⏱ Time left: <b id="timerNum">60</b>s</div>
+      <div class="otimer">Time left: <b id="timerNum">60</b>s</div>
       <div id="orderStatus" class="muted" style="margin-top:8px;font-size:13px"></div>
     </div>
 
@@ -69,19 +70,19 @@
       <h3 style="margin-top:0">On-chain upgrades</h3>
       <p class="muted">Each upgrade is a real USDC (testnet) payment on Arc. Stack them for more power per click and passive forging.</p>
       <div class="upg">
-        <div class="info"><b>⚒ Hammer V2</b><span>Double your per-click power.</span></div>
+        <div class="info"><b>Hammer V2</b><span>Doubles your per-click power.</span></div>
         <button class="primary btn" id="upgradeBtn">0.1 USDC</button>
       </div>
       <div class="upg">
-        <div class="info"><b>💎 Power Gem</b><span>+1 per click (stacks with hammer).</span></div>
+        <div class="info"><b>Power Gem</b><span>+1 per click (stacks with hammer).</span></div>
         <button class="primary btn" id="gemBtn">0.1 USDC</button>
       </div>
       <div class="upg">
-        <div class="info"><b>🔥 Crit Forge</b><span>15% chance to forge ×10 power per click.</span></div>
+        <div class="info"><b>Crit Forge</b><span>25% chance to forge ×10 power per click.</span></div>
         <button class="primary btn" id="critBtn">0.2 USDC</button>
       </div>
       <div class="upg">
-        <div class="info"><b>⚙ Auto-Forge</b><span>+3 power/sec passively (idle income).</span></div>
+        <div class="info"><b>Auto-Forge</b><span>+2 power/sec passively (idle income).</span></div>
         <button class="primary btn" id="autoBtn">0.5 USDC</button>
       </div>
       <div id="upgStatus" class="muted" style="margin-top:8px"></div>
@@ -107,8 +108,10 @@
   };
   let owned = { "hammer-v2":false, "power-gem":false, "crit-forge":false, "auto-forge":false };
 
-  let power = 0, perClick = 1, crit = false, auto = false;
-  let stage = 1, target = 200, stageTimer = 60, stageActive = false, orderDone = false;
+  // Global power accumulates across orders; order progress is stage-scoped (resets each stage for balance).
+  let power = 0, orderProgress = 0, perClick = 1, crit = false, auto = false;
+  let stage = 1, target = 120, stageTimer = 60, stageActive = false, orderDone = false;
+  const CRIT_CHANCE = 0.25, CRIT_MULT = 10, AUTO_RATE = 2;
 
   async function init() {
     if (window.ethereum) {
@@ -116,7 +119,7 @@
     }
     if (!ForgeHub.address) { showGate("Connect your wallet to forge."); return; }
     const member = await ForgeHub.isRegistered();
-    if (!member) { showGate("You are not a ForgeHub member yet. <a href='../index.html' style='color:var(--acc2)'>Register (1 USDC) →</a>"); return; }
+    if (!member) { showGate("You are not a Playforge member yet. <a href='../index.html' style='color:var(--acc2)'>Register (1 USDC) →</a>"); return; }
     $("play").hidden = false;
 
     for (const id of Object.keys(owned)) {
@@ -134,7 +137,7 @@
     crit = owned["crit-forge"];
     auto = owned["auto-forge"];
     $("perClick").textContent = perClick;
-    $("critNote").textContent = crit ? " · 🔥 Crit ×10 (15%)" : "";
+    $("critNote").textContent = crit ? " · 🔥 Crit ×10 (" + Math.round(CRIT_CHANCE*100) + "%)" : "";
     for (const id of Object.keys(UPGRADES)) {
       const b = $(UPGRADES[id].btn);
       b.disabled = owned[id];
@@ -143,11 +146,12 @@
   }
   function showGate(html){ $("gate").hidden=false; $("gate").innerHTML=html; }
 
-  // ---- Stage / Order system (goal + difficulty) ----
+  // ---- Stage / Order system (goal + difficulty + internal balance) ----
   function startStage(n) {
     stage = n;
-    target = Math.round(150 * Math.pow(1.6, n - 1));   // escalating objective
-    stageTimer = Math.max(25, 70 - (n - 1) * 4);          // less time as stages climb (difficulty)
+    target = Math.round(120 * Math.pow(1.45, n - 1));   // escalating objective
+    stageTimer = Math.max(22, 62 - (n - 1) * 3);         // less time as stages climb
+    orderProgress = 0;                                    // reset order so each stage is self-contained
     stageActive = true; orderDone = false;
     $("stageNum").textContent = stage;
     $("targetNum").textContent = target;
@@ -158,13 +162,13 @@
 
   function completeStage() {
     stageActive = false; orderDone = true;
-    const bonus = Math.round(target * 0.25);
+    const bonus = Math.round(20 + stage * 6);            // bonus scales with stage, not target (balanced)
     power += bonus;
     $("power").textContent = power;
     savePower();
-    $("orderStatus").innerHTML = `<span class="pill ok">ORDER COMPLETE +${bonus} bonus power</span>`;
-    ForgeHub.recordScore(GAME_ID, stage, { stage });
-    ForgeHub.notify(`Stage ${stage} forged! +${bonus} bonus. Next order is tougher.`, "success");
+    $("orderStatus").innerHTML = `<span class="pill ok">ORDER COMPLETE +${bonus} power</span>`;
+    ForgeHub.recordScore(GAME_ID, stage, { stage, orderPower: target });
+    ForgeHub.notify(`Stage ${stage} forged! +${bonus} power. Next order is tougher.`, "success");
     setTimeout(() => startStage(stage + 1), 1400);
   }
 
@@ -178,25 +182,31 @@
   // ---- Core loop ----
   let lastT = performance.now();
   function loop(now) {
-    const dt = (now - lastT) / 1000; lastT = now;
+    const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
     if (stageActive && !orderDone) {
       stageTimer -= dt;
       $("timerNum").textContent = Math.max(0, Math.ceil(stageTimer));
       if (stageTimer <= 0) { stageTimer = 0; failStage(); }
     }
-    if (auto && stageActive) {
-      const g = autoRate() * dt;
-      if (g > 0) { power += g; $("power").textContent = Math.floor(power); savePower(); checkOrder(); }
+    if (auto && stageActive && !orderDone) {
+      const g = AUTO_RATE * dt;
+      if (g > 0) { addPower(g); }
     }
     requestAnimationFrame(loop);
   }
-  function autoRate(){ return 3; }
+
+  // Adds power to BOTH global total and the current order progress.
+  function addPower(amount) {
+    power += amount; orderProgress += amount;
+    $("power").textContent = Math.floor(power); savePower();
+    checkOrder();
+  }
 
   function checkOrder() {
     if (!stageActive || orderDone) return;
-    const pct = Math.min(100, (power / target) * 100);
+    const pct = Math.min(100, (orderProgress / target) * 100);
     $("obarFill").style.width = pct + "%";
-    if (power >= target) completeStage();
+    if (orderProgress >= target) completeStage();
   }
 
   // ---- Click / combo ----
@@ -210,23 +220,15 @@
   $("anvil").onclick = (ev) => {
     let gain = perClick;
     let critHit = false;
-    if (crit && Math.random() < 0.15) { gain *= 10; critHit = true; }
-    power += gain;
-    $("power").textContent = power; savePower();
-
-    // combo
+    if (crit && Math.random() < CRIT_CHANCE) { gain *= CRIT_MULT; critHit = true; }
+    // clean combo multiplier: +4% per combo step, capped at 1.8x
     combo++; comboTimer = 1200;
-    if (combo >= 5) {
-      const mult = 1 + Math.floor(combo / 5) * 0.5;
-      gain = Math.round(gain * mult);
-      power += gain - (critHit ? perClick*10 : perClick);
-      $("power").textContent = power; savePower();
-    }
+    const comboMult = 1 + Math.min(combo, 20) * 0.04;
+    gain = Math.round(gain * comboMult);
+    addPower(gain);
     const tag = $("comboTag");
     if (combo >= 3) { tag.textContent = "COMBO x" + combo; tag.classList.add("show"); }
-
     popText((critHit ? "🔥×10 " : "") + "+" + gain, ev.clientX - 10, ev.clientY - 20);
-    checkOrder();
   };
 
   setInterval(() => {

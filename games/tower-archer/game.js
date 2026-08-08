@@ -762,9 +762,9 @@ class TowerArcherGame {
         if (!ForgeHub.address) {
             try { await ForgeHub.connectWallet(); } catch (e) { window.ui.showNotification('Connect a wallet first.'); return false; }
         }
-        // ForgeHub membership is required to play/pay on the platform.
+        // Playforge membership is required to play/pay on the platform.
         const member = await ForgeHub.isRegistered();
-        if (!member) { window.ui.showNotification('Not a ForgeHub member yet (1 USDC).'); return false; }
+        if (!member) { window.ui.showNotification('Not a Playforge member yet (1 USDC).'); return false; }
 
         const cfg = ARC_CONFIG.upgrades;
         const upgrade = cfg[type];
@@ -785,7 +785,7 @@ class TowerArcherGame {
 
         this._purchaseLocked = true;
         try {
-            // ForgeHub unified transaction flow: opens wallet, waits for confirmation,
+            // Playforge unified transaction flow: opens wallet, waits for confirmation,
             // then applies the upgrade effect (no fake/immediate upgrade).
             const ok = await ForgeHub.txFlow({
                 gameId: 'tower-archer', itemId: 'upgrade-' + type, amountUSDC: String(cost), label: 'Upgrade ' + type + ' — ' + cost + ' USDC',
@@ -817,7 +817,7 @@ class TowerArcherGame {
         }
     }
 
-    // ForgeHub: Boss Rush Ticket — 0.1 USDC, spawns a boss wave for bonus score.
+    // Playforge: Boss Rush Ticket — 0.1 USDC, spawns a boss wave for bonus score.
     async purchaseBossRush() {
         if (this._purchaseLocked) { window.ui.showNotification('Wait for the previous transaction to finish.'); return; }
         if (typeof ForgeHub === 'undefined') { window.ui.showNotification('Wallet not loaded.'); return; }
@@ -844,7 +844,7 @@ class TowerArcherGame {
         }
     }
 
-    // ForgeHub: Rain of Arrows — 0.2 USDC, clears the screen with a hail of arrows (big score).
+    // Playforge: Rain of Arrows — 0.2 USDC, clears the screen with a hail of arrows (big score).
     async purchaseRainOfArrows() {
         if (this._purchaseLocked) { window.ui.showNotification('Wait for the previous transaction to finish.'); return; }
         if (typeof ForgeHub === 'undefined') { window.ui.showNotification('Wallet not loaded.'); return; }
