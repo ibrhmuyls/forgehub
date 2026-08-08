@@ -21,6 +21,34 @@
   .hero-stats{display:flex;gap:26px;margin-top:30px;flex-wrap:wrap;}
   .hero-stats .hs{font-size:13px;color:var(--mut);}
   .hero-stats .hs b{display:block;font-size:24px;color:var(--txt);font-weight:800;}
+
+  /* Hero: two-column — text left, Arcy preview right */
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;}
+  .hero-preview{position:relative;}
+  .hero-preview a{display:block;text-decoration:none;}
+  .hero-preview img{
+    width:100%;height:auto;display:block;border-radius:var(--r-lg);
+    border:1px solid rgba(180,91,255,.35);
+    box-shadow:0 0 0 1px rgba(106,215,255,.18), 0 18px 60px rgba(120,60,220,.35), 0 0 32px rgba(106,215,255,.18);
+  }
+  .hero-preview .pp-badge{
+    position:absolute;top:14px;left:14px;z-index:2;
+    background:var(--grad);color:#0a0f1c;font-weight:900;font-size:11px;letter-spacing:.12em;
+    padding:6px 12px;border-radius:999px;text-transform:uppercase;box-shadow:var(--shadow-glow);
+  }
+  .hero-preview .pp-cta{
+    position:absolute;right:14px;bottom:14px;z-index:2;
+    display:inline-flex;align-items:center;gap:6px;
+    background:rgba(10,15,28,.82);border:1px solid rgba(106,215,255,.5);
+    color:#eaf0ff;font-weight:800;font-size:13px;padding:8px 14px;border-radius:999px;
+    backdrop-filter:blur(4px);transition:transform .18s var(--ease),box-shadow .18s;
+  }
+  .hero-preview a:hover .pp-cta{transform:translateY(-2px);box-shadow:0 0 22px rgba(106,215,255,.5);}
+  @media(max-width:880px){
+    .hero-grid{grid-template-columns:1fr;gap:28px;}
+    .hero-preview{order:2;}
+  }
+
   .games-wrap{margin-top:54px;}
   .profile-teaser{margin-top:50px;}
   .pt-grid{display:grid;grid-template-columns:1.1fr 1fr;gap:18px;}
@@ -36,22 +64,32 @@
 
   /* NEW GAME announcement banner */
   .new-game-banner{
-    display:flex;align-items:center;gap:20px;padding:22px 26px;border-radius:var(--r-lg);
+    display:flex;align-items:center;gap:22px;padding:18px 22px;border-radius:var(--r-lg);
     background:linear-gradient(120deg, rgba(180,91,255,.16), rgba(59,196,255,.12));
     border:1px solid var(--acc);box-shadow:var(--shadow-glow);
     text-decoration:none;color:inherit;position:relative;overflow:hidden;
     animation:fadeUp .6s var(--ease) both;transition:transform .22s var(--ease),box-shadow .22s,filter .22s;
   }
   .new-game-banner:hover{transform:translateY(-4px);box-shadow:0 0 38px rgba(180,91,255,.4);filter:brightness(1.05);}
+  .new-game-banner .ng-thumb{
+    flex:none;width:120px;height:68px;border-radius:var(--r-sm);overflow:hidden;
+    border:1px solid rgba(106,215,255,.4);box-shadow:0 0 18px rgba(106,215,255,.22);
+  }
+  .new-game-banner .ng-thumb img{width:100%;height:100%;object-fit:cover;display:block;}
   .new-game-banner .ng-badge{
-    flex:none;background:var(--grad);color:#0a0f1c;font-weight:900;font-size:12px;letter-spacing:.12em;
-    padding:8px 14px;border-radius:999px;text-transform:uppercase;box-shadow:var(--shadow-glow);
+    position:absolute;top:14px;left:14px;z-index:2;
+    background:var(--grad);color:#0a0f1c;font-weight:900;font-size:11px;letter-spacing:.12em;
+    padding:6px 12px;border-radius:999px;text-transform:uppercase;box-shadow:var(--shadow-glow);
   }
   .new-game-banner .ng-body{flex:1;min-width:0;}
   .new-game-banner .ng-body h3{margin:0 0 6px;font-size:21px;}
   .new-game-banner .ng-body p{margin:0;color:var(--mut);font-size:14px;line-height:1.5;}
   .new-game-banner .ng-cta{flex:none;font-weight:800;font-size:15px;color:var(--acc);white-space:nowrap;}
-  @media(max-width:680px){.new-game-banner{flex-direction:column;align-items:flex-start;gap:12px;}.new-game-banner .ng-cta{align-self:flex-end;}}
+  @media(max-width:680px){
+    .new-game-banner{flex-direction:column;align-items:flex-start;gap:12px;}
+    .new-game-banner .ng-thumb{width:100%;height:90px;}
+    .new-game-banner .ng-cta{align-self:flex-end;}
+  }
 </style>
 </head>
 <body>
@@ -59,27 +97,40 @@
 
   <!-- HERO -->
   <section class="hero">
-    <div class="eyebrow">On-chain gaming identity</div>
-    <h1>Forge your <span class="grad-text">on-chain</span> gaming identity.</h1>
-    <p class="lead">Connect one wallet and your plays, upgrades and membership live permanently on Arc Testnet. One identity, every game. Real USDC payments, verified on the explorer.</p>
-    <div class="cta">
-      <a class="btn primary lg" href="games.html">🎮 Explore Games</a>
-    </div>
-    <div class="hero-stats">
-      <div class="hs"><b>5</b>Games live</div>
-      <div class="hs"><b>Arc Testnet</b>Network</div>
-      <div class="hs"><b>USDC</b>Native payments</div>
-      <div class="hs"><b>0</b>Servers</div>
+    <div class="hero-grid">
+      <div class="hero-text">
+        <div class="eyebrow">On-chain gaming identity</div>
+        <h1>Forge your <span class="grad-text">on-chain</span> gaming identity.</h1>
+        <p class="lead">Connect one wallet and your plays, upgrades and membership live permanently on Arc Testnet. One identity, every game. Real USDC payments, verified on the explorer.</p>
+        <div class="cta">
+          <a class="btn primary lg" href="games.html">🎮 Explore Games</a>
+        </div>
+        <div class="hero-stats">
+          <div class="hs"><b>5</b>Games live</div>
+          <div class="hs"><b>Arc Testnet</b>Network</div>
+          <div class="hs"><b>USDC</b>Native payments</div>
+          <div class="hs"><b>0</b>Servers</div>
+        </div>
+      </div>
+
+      <div class="hero-preview">
+        <a href="games/arcy-neon-runner/index.html" aria-label="Play Arcy — Neon Runner">
+          <span class="pp-badge">NEW GAME</span>
+          <img src="games/arcy-neon-runner/preview.png" alt="Arcy — Neon Runner gameplay preview" />
+          <span class="pp-cta">🏃 Play Arcy →</span>
+        </a>
+      </div>
     </div>
   </section>
 
   <!-- NEW GAME ANNOUNCEMENT -->
   <section class="fh-section">
     <a class="new-game-banner" href="games/arcy-neon-runner/index.html">
+      <div class="ng-thumb"><img src="games/arcy-neon-runner/preview.png" alt="Arcy — Neon Runner" /></div>
       <div class="ng-badge">NEW GAME</div>
       <div class="ng-body">
         <h3>🏃 Arcy — Neon Runner</h3>
-        <p>Outrun the future across 10 levels. Dodge neon spikes &amp; rockets, chain Magnet · Shield · Speed · Phantom power-ups. Free to play — no wallet required to start.</p>
+        <p>Outrun the future across 10 levels. Dodge neon spikes &amp; rockets. Chain Magnet · Shield · Speed · Phantom power-ups.</p>
       </div>
       <div class="ng-cta">Play now →</div>
     </a>
