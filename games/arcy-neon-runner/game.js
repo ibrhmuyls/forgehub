@@ -725,6 +725,7 @@ function checkObstacleCollisions() {
         if (lives <= 0) {
           gameRunning = false;
           gameOver = true;
+          submitArcyScore();
         }
       }
     }

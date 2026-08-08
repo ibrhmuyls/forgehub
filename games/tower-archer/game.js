@@ -167,8 +167,8 @@ class TowerArcherGame {
         this.arrowsInFlight = 0;
         this.enemiesDefeated = 0;
         this.bossWarning = 0;
-        // Pre-warn if this stage contains a boss wave
-        if ((this.wave % 5) === 0) { this.bossWarning = 1600; this.triggerFx('boss'); }
+        // Boss encounter every 5th stage
+        if ((this.stage % 5) === 0) { this.spawnBossWave(); }
     }
 
     triggerFx(kind) {
@@ -189,9 +189,16 @@ class TowerArcherGame {
         const cfg = ARC_CONFIG.enemyTypes;
         const idx = Math.min(this.stage - 1, cfg.length - 1);
         const roll = Math.random();
-        if (this.wave % 5 === 0) return cfg[cfg.length - 1];
-        if (roll < 0.6 && idx > 0) return cfg[Math.max(0, idx - 1)];
-        if (roll < 0.85 && idx > 1) return cfg[Math.max(0, idx - 2)];
+        // Boss waves handled separately (spawnBossWave); never return a boss here
+        if (this.wave % 5 === 0) {
+            // During boss waves, spawn supporting mobs (not the boss itself)
+            if (roll < 0.5) return cfg.find(t => t.sprite === 'runner') || cfg[0];
+            if (roll < 0.8) return cfg.find(t => t.sprite === 'drone') || cfg[0];
+            return cfg.find(t => t.sprite === 'wraith') || cfg[0];
+        }
+        if (roll < 0.45 && idx > 0) return cfg[Math.max(0, idx - 1)];
+        if (roll < 0.75 && idx > 1) return cfg[Math.max(0, idx - 2)];
+        if (roll < 0.9 && idx > 3) return cfg[Math.max(0, idx - 3)];
         return cfg[0];
     }
 
@@ -199,9 +206,20 @@ class TowerArcherGame {
         const type = this.getEnemyType();
         const cfg = ARC_CONFIG.gameplay;
         const stageMultiplier = 1 + (this.stage - 1) * 0.5;
+        const isBoss = type.sprite === 'boss' || type.sprite === 'miniboss' || type.sprite === 'megaboss';
+        // Vertical lane: ground enemies walk on the ground line, air enemies fly at varied heights
+        let y;
+        if (type.lane === 'air') {
+            const bandTop = this.tower.y - 150;
+            const bandBot = this.tower.y - 40;
+            y = bandTop + Math.random() * (bandBot - bandTop);
+        } else {
+            // Ground enemies stand on the ground line, with slight vertical jitter for depth
+            y = this.tower.y + this.tower.height - type.size * 0.55 - Math.random() * 8;
+        }
         const enemy = {
-            x: this.canvas.width + 40,
-            y: this.tower.y - 30,
+            x: this.canvas.width + 40 + Math.random() * 60,
+            y: y,
             hp: type.hp * stageMultiplier,
             maxHp: type.hp * stageMultiplier,
             speed: type.speed * (cfg.baseEnemySpeed + (this.stage - 1) * cfg.enemySpeedIncrease),
@@ -210,13 +228,64 @@ class TowerArcherGame {
             size: type.size + this.stage * 0.6,
             name: type.name,
             sprite: type.sprite,
+            lane: type.lane || 'ground',
             frozen: 0,
             angle: 0,
             shield: type.sprite === 'shield' ? Math.min(this.stage, 5) : 0,
-            slowed: 0
+            slowed: 0,
+            bob: Math.random() * Math.PI * 2,
+            wobble: type.lane === 'air' ? (0.6 + Math.random() * 0.8) : 0
         };
         this.enemies.push(enemy);
         this.waveEnemiesRemaining--;
+        // Boss waves spawn a supporting mini-boss / extra boss for variety
+        if (isBoss) {
+            this.bossWarning = Math.max(this.bossWarning, 1200);
+            this.triggerFx('boss');
+        }
+    }
+
+    // Spawn a boss during a boss wave (called from startStage / wave logic)
+    spawnBossWave() {
+        const cfg = ARC_CONFIG.enemyTypes;
+        const mega = cfg.find(t => t.sprite === 'megaboss');
+        const mini = cfg.find(t => t.sprite === 'miniboss');
+        const boss = cfg.find(t => t.sprite === 'boss');
+        // Stage 10+ => mega boss; stage 5,15,20,25 => mini + boss mix
+        if (this.stage >= 10 && mega) {
+            this.spawnSpecific(mega);
+            if (mini) this.spawnSpecific(mini);
+        } else {
+            if (boss) this.spawnSpecific(boss);
+            if (mini && Math.random() < 0.6) this.spawnSpecific(mini);
+        }
+        this.bossWarning = 1600;
+        this.triggerFx('boss');
+    }
+
+    spawnSpecific(type) {
+        const cfg = ARC_CONFIG.gameplay;
+        const stageMultiplier = 1 + (this.stage - 1) * 0.5;
+        const y = type.lane === 'air'
+            ? this.tower.y - 100 - Math.random() * 60
+            : this.tower.y + this.tower.height - type.size * 0.55;
+        this.enemies.push({
+            x: this.canvas.width + 80,
+            y: y,
+            hp: type.hp * stageMultiplier,
+            maxHp: type.hp * stageMultiplier,
+            speed: type.speed * (cfg.baseEnemySpeed + (this.stage - 1) * cfg.enemySpeedIncrease),
+            score: type.score,
+            color: type.color,
+            size: type.size + this.stage * 0.6,
+            name: type.name,
+            sprite: type.sprite,
+            lane: type.lane || 'ground',
+            frozen: 0, angle: 0,
+            shield: type.sprite === 'shield' ? Math.min(this.stage, 5) : 0,
+            slowed: 0, bob: Math.random() * Math.PI * 2,
+            wobble: type.lane === 'air' ? 0.7 : 0
+        });
     }
 
     shoot() {
@@ -391,9 +460,9 @@ class TowerArcherGame {
         this.combo++;
         this.comboTimer = 2000;
         this.spawnParticles(enemy.x, enemy.y, ARC_CONFIG.particles.blood);
-        if (enemy.sprite === 'boss') {
+        if (enemy.sprite === 'boss' || enemy.sprite === 'miniboss' || enemy.sprite === 'megaboss') {
             this.spawnParticles(enemy.x, enemy.y, ARC_CONFIG.particles.fire);
-            this.cameraShake = 6;
+            this.cameraShake = 8;
         }
         
         // Split enemies on death
@@ -484,7 +553,13 @@ class TowerArcherGame {
             if (e.slowed > 0) e.slowed -= effectiveDt;
             const effSpeed = (e.slowed > 0 ? e.speed * 0.4 : e.speed) * (e.frozen > 0 ? 0.3 : 1);
             e.x -= effSpeed * (effectiveDt / 16);
-            e.angle = Math.sin(performance.now() / 400 + e.x) * 0.1;
+            // Air enemies bob/float at their altitude; ground enemies have a subtle walk wobble
+            if (e.lane === 'air') {
+                e.bob += 0.05;
+                e.y += Math.sin(e.bob) * (e.wobble || 0.7) * (effectiveDt / 16);
+            } else {
+                e.angle = Math.sin(performance.now() / 400 + e.x) * 0.1;
+            }
         }
 
         for (const a of this.arrows) {
@@ -840,13 +915,45 @@ class TowerArcherGame {
         }
         ctx.globalAlpha = 1;
 
-        // Ground
         const groundY = this.tower.y + this.tower.height - 2;
+
+        // Far mountains (parallax silhouette)
+        ctx.fillStyle = '#0d1526';
+        ctx.beginPath();
+        ctx.moveTo(0, groundY);
+        for (let x = 0; x <= w; x += 40) {
+            const peak = groundY - 60 - 40 * Math.abs(Math.sin(x * 0.012 + 1.3));
+            ctx.lineTo(x, peak);
+        }
+        ctx.lineTo(w, groundY); ctx.closePath(); ctx.fill();
+
+        // Mid ruined city skyline (parallax, darker)
+        ctx.fillStyle = '#0a1120';
+        for (let x = -20; x < w; x += 54) {
+            const bh = 40 + 30 * Math.abs(Math.sin(x * 0.03 + 0.7));
+            ctx.fillRect(x, groundY - bh, 34, bh);
+            // window lights
+            ctx.fillStyle = 'rgba(245,158,11,0.18)';
+            for (let wy = groundY - bh + 6; wy < groundY - 6; wy += 10) {
+                if ((x + wy) % 17 === 0) ctx.fillRect(x + 6, wy, 4, 4);
+            }
+            ctx.fillStyle = '#0a1120';
+        }
+
+        // Ground
         const gg = ctx.createLinearGradient(0, groundY, 0, h);
         gg.addColorStop(0, '#0e1626');
         gg.addColorStop(1, '#05080f');
         ctx.fillStyle = gg;
         ctx.fillRect(0, groundY, w, h - groundY);
+
+        // Ground perspective grid (subtle)
+        ctx.strokeStyle = 'rgba(106,215,255,0.10)';
+        ctx.lineWidth = 1;
+        for (let gx = 0; gx <= w; gx += 48) {
+            ctx.beginPath(); ctx.moveTo(gx, groundY); ctx.lineTo(gx + (gx - w/2) * 0.25, h); ctx.stroke();
+        }
+        ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(w, groundY); ctx.stroke();
         ctx.strokeStyle = 'rgba(106,215,255,0.4)';
         ctx.lineWidth = 1;
         ctx.beginPath(); ctx.moveTo(0, groundY); ctx.lineTo(w, groundY); ctx.stroke();
@@ -1142,13 +1249,59 @@ class TowerArcherGame {
                 ctx.fillStyle = e.color; ctx.shadowColor = e.color; ctx.shadowBlur = 8;
                 ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
                 break;
+            case 'wraith': {
+                // Ghostly floating air unit
+                const fl = 0.6 + 0.4 * Math.abs(Math.sin(t / 200));
+                ctx.globalAlpha = fl;
+                ctx.fillStyle = e.color; ctx.shadowColor = e.color; ctx.shadowBlur = 14;
+                ctx.beginPath();
+                ctx.moveTo(0, -r);
+                ctx.quadraticCurveTo(r, -r * 0.4, r * 0.7, r * 0.6);
+                ctx.lineTo(-r * 0.7, r * 0.6);
+                ctx.quadraticCurveTo(-r, -r * 0.4, 0, -r);
+                ctx.fill();
+                ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(-r * 0.3, -r * 0.1, 3, 0, Math.PI * 2); ctx.arc(r * 0.3, -r * 0.1, 3, 0, Math.PI * 2); ctx.fill();
+                break; }
+            case 'miniboss':
+            case 'megaboss': {
+                // Large armored boss with rotating spikes + glowing core
+                const pulse = 1 + Math.sin(t / 160) * 0.05;
+                ctx.save(); ctx.scale(pulse, pulse);
+                ctx.fillStyle = e.color; ctx.shadowColor = e.color; ctx.shadowBlur = 20;
+                ctx.beginPath(); ctx.ellipse(0, 2, r, r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 3; ctx.stroke();
+                // Armor plates
+                ctx.fillStyle = 'rgba(0,0,0,0.35)';
+                for (let i = 0; i < 6; i++) {
+                    const a = (i / 6) * Math.PI * 2 + t / 900;
+                    ctx.beginPath();
+                    ctx.ellipse(Math.cos(a) * r * 0.55, Math.sin(a) * r * 0.4, r * 0.22, r * 0.14, a, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                // Rotating spikes
+                ctx.fillStyle = e.color;
+                const spikes = e.sprite === 'megaboss' ? 12 : 9;
+                for (let i = 0; i < spikes; i++) {
+                    const a = (i / spikes) * Math.PI * 2 + t / 400;
+                    const rx = Math.cos(a) * r, ry = Math.sin(a) * r * 0.72;
+                    ctx.beginPath(); ctx.moveTo(rx * 0.8, ry * 0.8);
+                    ctx.lineTo(rx * 1.25, ry * 1.25); ctx.lineTo(rx * 0.55, ry * 0.55); ctx.fill();
+                }
+                // Core eye
+                ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -2, r * 0.18, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = e.sprite === 'megaboss' ? '#ff1744' : '#ff2200';
+                ctx.beginPath(); ctx.arc(0, -2, r * 0.09, 0, Math.PI * 2); ctx.fill();
+                ctx.restore();
+                break; }
             default:
                 ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
         }
         ctx.restore();
 
-        // HP bar (screen-space, above enemy)
-        if (e.hp < e.maxHp || (e.shield && e.sprite === 'shield')) {
+        // HP bar (screen-space, above enemy) — always for large/boss units, otherwise only when damaged
+        if (e.size > 40 || e.hp < e.maxHp || (e.shield && e.sprite === 'shield')) {
             const barW = e.size, barH = 4, barX = e.x - barW / 2, barY = e.y - e.size - 10;
             ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2);
             ctx.fillStyle = '#1a2330'; ctx.fillRect(barX, barY, barW, barH);

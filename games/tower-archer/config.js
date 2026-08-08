@@ -60,15 +60,18 @@ window.ARC_CONFIG = {
         life: { name: 'Extra Life', cost: 0.01, effect: 'lives', value: 1, maxLevel: 5 }
     },
     enemyTypes: [
-        { name: 'Scrap', hp: 1, speed: 1.0, score: 10, color: '#8B4513', size: 18, sprite: 'scrap' },
-        { name: 'Rusty', hp: 2, speed: 1.3, score: 20, color: '#A0522D', size: 20, sprite: 'rusty' },
-        { name: 'Cog', hp: 3, speed: 0.9, score: 30, color: '#696969', size: 22, sprite: 'cog' },
-        { name: 'Drone', hp: 4, speed: 2.0, score: 50, color: '#00FF7F', size: 16, sprite: 'drone' },
-        { name: 'Runner', hp: 1, speed: 2.8, score: 40, color: '#c97c2a', size: 16, sprite: 'runner' },
-        { name: 'Tank', hp: 20, speed: 0.55, score: 120, color: '#2c5f2a', size: 32, sprite: 'tank' },
-        { name: 'Split', hp: 3, speed: 1.1, score: 35, color: '#594a4a', size: 22, sprite: 'split' },
-        { name: 'Shield', hp: 5, speed: 0.9, score: 70, color: '#446688', size: 24, sprite: 'shield' },
-        { name: 'Boss', hp: 35, speed: 0.6, score: 400, color: '#FF4500', size: 46, sprite: 'boss' }
+        { name: 'Scrap', hp: 1, speed: 1.0, score: 10, color: '#8B4513', size: 18, sprite: 'scrap', lane: 'ground' },
+        { name: 'Rusty', hp: 2, speed: 1.3, score: 20, color: '#A0522D', size: 20, sprite: 'rusty', lane: 'ground' },
+        { name: 'Cog', hp: 3, speed: 0.9, score: 30, color: '#696969', size: 22, sprite: 'cog', lane: 'ground' },
+        { name: 'Drone', hp: 4, speed: 2.0, score: 50, color: '#00FF7F', size: 16, sprite: 'drone', lane: 'air' },
+        { name: 'Runner', hp: 1, speed: 2.8, score: 40, color: '#c97c2a', size: 16, sprite: 'runner', lane: 'ground' },
+        { name: 'Tank', hp: 20, speed: 0.55, score: 120, color: '#2c5f2a', size: 32, sprite: 'tank', lane: 'ground' },
+        { name: 'Split', hp: 3, speed: 1.1, score: 35, color: '#594a4a', size: 22, sprite: 'split', lane: 'ground' },
+        { name: 'Shield', hp: 5, speed: 0.9, score: 70, color: '#446688', size: 24, sprite: 'shield', lane: 'ground' },
+        { name: 'Wraith', hp: 6, speed: 2.4, score: 90, color: '#9b59ff', size: 22, sprite: 'wraith', lane: 'air' },
+        { name: 'Mini-Boss', hp: 60, speed: 0.7, score: 300, color: '#e84393', size: 52, sprite: 'miniboss', lane: 'ground' },
+        { name: 'Boss', hp: 35, speed: 0.6, score: 400, color: '#FF4500', size: 46, sprite: 'boss', lane: 'ground' },
+        { name: 'Mega-Boss', hp: 140, speed: 0.4, score: 800, color: '#ff1744', size: 72, sprite: 'megaboss', lane: 'ground' }
     ],
     particles: {
         blood: { count: 6, life: 400, speed: 3, color: '#FF0000' },
