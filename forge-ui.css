@@ -103,7 +103,7 @@ h1,h2,h3,h4{margin:0;font-weight:800;letter-spacing:-.01em;line-height:1.15;}
   background:var(--grad);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
   -webkit-mask-composite:xor;mask-composite:exclude;opacity:.9;
 }
-.fh-brand .mark svg{width:19px;height:19px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 6px rgba(124,92,255,.55));}
+.fh-brand .mark svg{width:20px;height:20px;filter:drop-shadow(0 0 7px rgba(124,92,255,.6));}
 .fh-brand:hover{filter:brightness(1.12);}
 .nav-links{display:flex;gap:6px;margin-left:10px;flex:1;}
 .nav-links a{

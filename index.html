@@ -22,6 +22,13 @@
   .hero-stats .hs{font-size:13px;color:var(--mut);}
   .hero-stats .hs b{display:block;font-size:24px;color:var(--txt);font-weight:800;}
 
+  /* Hero brand header (logo + wordmark) */
+  .brand-head{display:flex;align-items:center;gap:12px;margin-bottom:18px;}
+  .brand-logo{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:linear-gradient(145deg,#1a2336,#0e1626);border:1px solid var(--line);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 6px 18px rgba(124,92,255,.25);position:relative;}
+  .brand-logo::before{content:"";position:absolute;inset:0;border-radius:13px;padding:1px;background:var(--grad);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.85;}
+  .brand-logo svg{width:26px;height:26px;filter:drop-shadow(0 0 7px rgba(124,92,255,.6));}
+  .brand-name{font-size:24px;font-weight:900;letter-spacing:.3px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;}
+
   /* Hero: two-column — text left, Arcy preview right */
   .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;}
   .hero-preview{position:relative;}
@@ -101,6 +108,10 @@
   <section class="hero">
     <div class="hero-grid">
       <div class="hero-text">
+        <div class="brand-head">
+          <span class="brand-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="url(#pfHeroGrad)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="pfHeroGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#3ddc97"/></linearGradient></defs><path d="M4 8h16l-2 4H6L4 8z"/><path d="M6 12h12l-1 3H7L6 12z"/><path d="M10 15v4M14 15v4"/></svg></span>
+          <span class="brand-name">Playforge</span>
+        </div>
         <div class="eyebrow">On-chain gaming identity</div>
         <h1>Forge your <span class="grad-text">on-chain</span> gaming identity.</h1>
         <p class="lead">Connect one wallet and your plays, upgrades and membership live permanently on Arc Testnet. One identity, every game. Real USDC payments, verified on the explorer.</p>

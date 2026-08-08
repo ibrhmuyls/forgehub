@@ -50,8 +50,8 @@ const FH_PAGES = [
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1M18.7 18.7l-2.1-2.1M7.4 7.4 5.3 5.3"/></svg>' }
 ];
 
-// Forge logo mark (anvil) — svg, inherits gradient via currentColor set in CSS
-const FH_LOGO_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-2 4H6L4 8z"/><path d="M6 12h12l-1 3H7L6 12z"/><path d="M10 15v4M14 15v4"/></svg>';
+// Forge logo mark (anvil) — svg with gradient stroke, inherits Playforge palette
+const FH_LOGO_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="url(#pfLogoGrad)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><defs><linearGradient id="pfLogoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#3ddc97"/></linearGradient></defs><path d="M4 8h16l-2 4H6L4 8z"/><path d="M6 12h12l-1 3H7L6 12z"/><path d="M10 15v4M14 15v4"/></svg>';
 
 // Resolve a nav href correctly whether we are at root or inside /games/X/
 function fhHref(href) {
