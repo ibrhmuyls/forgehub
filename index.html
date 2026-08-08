@@ -26,11 +26,13 @@
   .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;}
   .hero-preview{position:relative;}
   .hero-preview a{display:block;text-decoration:none;}
-  .hero-preview img{
+  .hero-preview img,
+  .hero-preview video{
     width:100%;height:auto;display:block;border-radius:var(--r-lg);
     border:1px solid rgba(180,91,255,.35);
     box-shadow:0 0 0 1px rgba(106,215,255,.18), 0 18px 60px rgba(120,60,220,.35), 0 0 32px rgba(106,215,255,.18);
   }
+  .hero-preview video{object-fit:cover;background:#0d0221;}
   .hero-preview .pp-badge{
     position:absolute;top:14px;left:14px;z-index:2;
     background:var(--grad);color:#0a0f1c;font-weight:900;font-size:11px;letter-spacing:.12em;
@@ -116,7 +118,7 @@
       <div class="hero-preview">
         <a href="games/arcy-neon-runner/index.html" aria-label="Play Arcy — Neon Runner">
           <span class="pp-badge">NEW GAME</span>
-          <img src="games/arcy-neon-runner/preview.png" alt="Arcy — Neon Runner gameplay preview" />
+          <video class="hero-video" src="games/arcy-neon-runner/preview.mp4" poster="games/arcy-neon-runner/preview.png" autoplay muted loop playsinline></video>
           <span class="pp-cta">🏃 Play Arcy →</span>
         </a>
       </div>
