@@ -15,6 +15,7 @@ class TowerArcherGame {
         this.timeRemaining = ARC_CONFIG.gameplay.baseStageTime;
         this.enemies = [];
         this.arrows = [];
+        this.enemyProjectiles = [];
         this.particles = [];
         this.pickups = [];
         this.enemySpawnTimer = 0;
@@ -119,6 +120,7 @@ class TowerArcherGame {
         this.abilityDuration = 0;
         this.enemies = [];
         this.arrows = [];
+        this.enemyProjectiles = [];
         this.particles = [];
         this.pickups = [];
         this.combo = 0;
@@ -141,6 +143,7 @@ class TowerArcherGame {
         this.stageComplete = false;
         this.enemies = [];
         this.arrows = [];
+        this.enemyProjectiles = [];
         this.particles = [];
         this.pickups = [];
         this.combo = 0;
@@ -161,6 +164,7 @@ class TowerArcherGame {
         this.totalEnemiesInStage = this.waveEnemiesRemaining;
         this.enemies = [];
         this.arrows = [];
+        this.enemyProjectiles = [];
         this.particles = [];
         this.pickups = [];
         this.enemySpawnTimer = 0;
@@ -189,13 +193,20 @@ class TowerArcherGame {
         const cfg = ARC_CONFIG.enemyTypes;
         const idx = Math.min(this.stage - 1, cfg.length - 1);
         const roll = Math.random();
-        // Boss waves handled separately (spawnBossWave); never return a boss here
-        if (this.wave % 5 === 0) {
-            // During boss waves, spawn supporting mobs (not the boss itself)
-            if (roll < 0.5) return cfg.find(t => t.sprite === 'runner') || cfg[0];
-            if (roll < 0.8) return cfg.find(t => t.sprite === 'drone') || cfg[0];
-            return cfg.find(t => t.sprite === 'wraith') || cfg[0];
+        // Boss stages handled separately (spawnBossWave); spawn supporting mobs only
+        if (this.stage % 5 === 0) {
+            if (roll < 0.4) return cfg.find(t => t.sprite === 'runner') || cfg[0];
+            if (roll < 0.65) return cfg.find(t => t.sprite === 'drone') || cfg[0];
+            if (roll < 0.85) return cfg.find(t => t.sprite === 'wraith') || cfg[0];
+            return cfg.find(t => t.sprite === 'hornet') || cfg[0];
         }
+        // Stage-gated variety: tougher/newer units appear as stage climbs
+        if (this.stage >= 8 && roll < 0.12) return cfg.find(t => t.sprite === 'megasb') || cfg.find(t => t.sprite === 'healer') || cfg[0];
+        if (this.stage >= 6 && roll < 0.22) return cfg.find(t => t.sprite === 'bomber') || cfg[0];
+        if (this.stage >= 5 && roll < 0.30) return cfg.find(t => t.sprite === 'mage') || cfg[0];
+        if (this.stage >= 4 && roll < 0.40) return cfg.find(t => t.sprite === 'healer') || cfg[0];
+        if (this.stage >= 3 && roll < 0.52) return cfg.find(t => t.sprite === 'hornet') || cfg[0];
+        if (this.stage >= 2 && roll < 0.66) return cfg.find(t => t.sprite === 'swarm') || cfg[0];
         if (roll < 0.45 && idx > 0) return cfg[Math.max(0, idx - 1)];
         if (roll < 0.75 && idx > 1) return cfg[Math.max(0, idx - 2)];
         if (roll < 0.9 && idx > 3) return cfg[Math.max(0, idx - 3)];
@@ -234,7 +245,12 @@ class TowerArcherGame {
             shield: type.sprite === 'shield' ? Math.min(this.stage, 5) : 0,
             slowed: 0,
             bob: Math.random() * Math.PI * 2,
-            wobble: type.lane === 'air' ? (0.6 + Math.random() * 0.8) : 0
+            wobble: type.lane === 'air' ? (0.6 + Math.random() * 0.8) : 0,
+            ranged: !!type.ranged,
+            fireTimer: type.ranged ? 1200 + Math.random() * 1200 : 0,
+            meleeBurst: !!type.meleeBurst,
+            heals: !!type.heals,
+            healPulse: 0
         };
         this.enemies.push(enemy);
         this.waveEnemiesRemaining--;
@@ -242,6 +258,23 @@ class TowerArcherGame {
         if (isBoss) {
             this.bossWarning = Math.max(this.bossWarning, 1200);
             this.triggerFx('boss');
+        }
+        // Swarm units arrive in a tight cluster for a rush feel
+        if (type.sprite === 'swarm') {
+            const n = 3 + Math.floor(Math.random() * 3);
+            for (let s = 0; s < n; s++) {
+                const cl = {
+                    x: this.canvas.width + 60 + s * 22,
+                    y: this.tower.y + this.tower.height - type.size * 0.55 - Math.random() * 8,
+                    hp: type.hp * stageMultiplier, maxHp: type.hp * stageMultiplier,
+                    speed: type.speed * (cfg.baseEnemySpeed + (this.stage - 1) * cfg.enemySpeedIncrease),
+                    score: type.score, color: type.color, size: type.size, name: type.name,
+                    sprite: type.sprite, lane: 'ground', frozen: 0, angle: 0, shield: 0, slowed: 0,
+                    bob: Math.random() * Math.PI * 2, wobble: 0, ranged: false, fireTimer: 0,
+                    meleeBurst: false, heals: false, healPulse: 0
+                };
+                this.enemies.push(cl);
+            }
         }
     }
 
@@ -443,12 +476,19 @@ class TowerArcherGame {
                     this.spawnParticles(this.tower.x + 20, this.tower.y + 40, ARC_CONFIG.particles.spark);
                     this.lives = Math.min(ARC_CONFIG.gameplay.maxLives, this.lives - 0);
                 } else {
-                    this.lives--;
+                    const dmg = e.meleeBurst ? 2 : 1;
+                    this.lives -= dmg;
                     e.x = this.canvas.width + 50;
-                    this.spawnParticles(this.tower.x, this.tower.y + this.tower.height / 2, ARC_CONFIG.particles.blood);
-                    this.cameraShake = 8;
+                    if (e.meleeBurst) {
+                        this.cameraShake = 12;
+                        this.spawnParticles(this.tower.x, this.tower.y + this.tower.height / 2, ARC_CONFIG.particles.fire);
+                    } else {
+                        this.spawnParticles(this.tower.x, this.tower.y + this.tower.height / 2, ARC_CONFIG.particles.blood);
+                    }
+                    this.cameraShake = Math.max(this.cameraShake, 8);
                     this.combo = 0;
                     this.triggerFx('dmg');
+                    if (this.lives <= 0) { this.gameOver = true; if (window.ui && window.ui.showGameOver) window.ui.showGameOver(this.snapshot()); }
                 }
             }
         }
@@ -559,6 +599,59 @@ class TowerArcherGame {
                 e.y += Math.sin(e.bob) * (e.wobble || 0.7) * (effectiveDt / 16);
             } else {
                 e.angle = Math.sin(performance.now() / 400 + e.x) * 0.1;
+            }
+            // Ranged enemies (Arcanist) fire projectiles at the tower
+            if (e.ranged) {
+                e.fireTimer -= effectiveDt;
+                if (e.fireTimer <= 0 && e.x < this.canvas.width - 20) {
+                    e.fireTimer = 1600 + Math.random() * 900;
+                    const tx = this.player.x, ty = this.player.y;
+                    const ang = Math.atan2(ty - e.y, tx - e.x);
+                    const ps = 4.5;
+                    this.enemyProjectiles.push({ x: e.x, y: e.y, vx: Math.cos(ang) * ps, vy: Math.sin(ang) * ps, life: 240, color: e.color });
+                    this.spawnParticles(e.x, e.y, ARC_CONFIG.particles.spark);
+                }
+            }
+            // Healer (Mystic) radiates a heal pulse to nearby enemies
+            if (e.heals) {
+                e.healPulse += effectiveDt;
+                if (e.healPulse > 500) {
+                    e.healPulse = 0;
+                    for (const o of this.enemies) {
+                        if (o === e) continue;
+                        const dx = o.x - e.x, dy = o.y - e.y;
+                        if (dx * dx + dy * dy < 140 * 140 && o.hp < o.maxHp) {
+                            o.hp = Math.min(o.maxHp, o.hp + Math.max(1, o.maxHp * 0.04));
+                        }
+                    }
+                    this.spawnParticles(e.x, e.y - e.size, { count: 2, life: 400, speed: 1, color: '#2ecc71' });
+                }
+            }
+        }
+
+        // Enemy projectiles fly toward the tower; on hit, deal 1 life and an fx
+        for (let i = this.enemyProjectiles.length - 1; i >= 0; i--) {
+            const p = this.enemyProjectiles[i];
+            p.x += p.vx * (effectiveDt / 16);
+            p.y += p.vy * (effectiveDt / 16);
+            p.life--;
+            const dx = p.x - this.player.x, dy = p.y - this.player.y;
+            if (dx * dx + dy * dy < 22 * 22) {
+                this.enemyProjectiles.splice(i, 1);
+                if (this.activeAbility === 'shield') {
+                    this.spawnParticles(this.player.x, this.player.y, ARC_CONFIG.particles.spark);
+                } else {
+                    this.lives = Math.max(0, this.lives - 1);
+                    this.cameraShake = 8;
+                    this.combo = 0;
+                    this.triggerFx('dmg');
+                    this.spawnParticles(this.player.x, this.player.y, ARC_CONFIG.particles.blood);
+                    if (this.lives <= 0) { this.gameOver = true; if (window.ui) window.ui.showGameOver && window.ui.showGameOver(this.snapshot()); }
+                }
+                continue;
+            }
+            if (p.life <= 0 || p.x < -40 || p.x > this.canvas.width + 40 || p.y < -40 || p.y > this.canvas.height + 40) {
+                this.enemyProjectiles.splice(i, 1);
             }
         }
 
@@ -828,6 +921,7 @@ class TowerArcherGame {
         this.drawPlayer(ctx);
         for (const e of this.enemies) this.drawEnemy(ctx, e);
         for (const a of this.arrows) this.drawArrow(ctx, a);
+        for (const p of this.enemyProjectiles) this.drawEnemyProjectile(ctx, p);
         for (const p of this.pickups) this.drawPickup(ctx, p);
         for (const p of this.particles) this.drawParticle(ctx, p);
 
@@ -1295,6 +1389,58 @@ class TowerArcherGame {
                 ctx.beginPath(); ctx.arc(0, -2, r * 0.09, 0, Math.PI * 2); ctx.fill();
                 ctx.restore();
                 break; }
+            case 'healer': {
+                // Mystic: green robed healer with a pulsing cross/plus
+                ctx.fillStyle = e.color; ctx.shadowColor = e.color; ctx.shadowBlur = 14;
+                ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,0.6)'; ctx.lineWidth = 2; ctx.stroke();
+                const pulse = 0.7 + 0.3 * Math.abs(Math.sin(t / 300));
+                ctx.fillStyle = '#eafff0';
+                ctx.fillRect(-2.5 * pulse, -r * 0.45, 5 * pulse, r * 0.9);
+                ctx.fillRect(-r * 0.45, -2.5 * pulse, r * 0.9, 5 * pulse);
+                break; }
+            case 'mage': {
+                // Arcanist: floating caster with a glowing orb
+                ctx.fillStyle = e.color; ctx.shadowColor = e.color; ctx.shadowBlur = 14;
+                ctx.beginPath(); ctx.moveTo(0, -r); ctx.lineTo(r * 0.8, r * 0.6); ctx.lineTo(-r * 0.8, r * 0.6); ctx.closePath(); ctx.fill();
+                ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+                const op = 0.6 + 0.4 * Math.abs(Math.sin(t / 250));
+                ctx.fillStyle = '#aaffe9'; ctx.globalAlpha = op;
+                ctx.beginPath(); ctx.arc(0, -r * 0.1, r * 0.35, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1;
+                break; }
+            case 'bomber': {
+                // Bombardier: round body with a lit fuse + warning ring
+                ctx.fillStyle = e.color; ctx.shadowColor = '#ff6b35'; ctx.shadowBlur = 12;
+                ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0; ctx.strokeStyle = '#3a2310'; ctx.lineWidth = 2; ctx.stroke();
+                ctx.strokeStyle = 'rgba(255,107,53,' + (0.4 + 0.4 * Math.abs(Math.sin(t / 150))) + ')';
+                ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(0, 0, r + 4, 0, Math.PI * 2); ctx.stroke();
+                ctx.fillStyle = '#ff3b30'; ctx.beginPath(); ctx.arc(0, -r * 0.8, 3, 0, Math.PI * 2); ctx.fill();
+                break; }
+            case 'hornet': {
+                // Hornet: fast air striker with wings
+                ctx.fillStyle = e.color; ctx.shadowColor = e.color; ctx.shadowBlur = 12;
+                const wf = Math.sin(t / 60) * r * 0.4;
+                ctx.fillStyle = 'rgba(255,255,255,0.5)';
+                ctx.beginPath(); ctx.ellipse(-r * 0.9, -wf, r * 0.5, r * 0.25, -0.6, 0, Math.PI * 2); ctx.fill();
+                ctx.beginPath(); ctx.ellipse(r * 0.9, wf, r * 0.5, r * 0.25, 0.6, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = e.color; ctx.shadowColor = e.color;
+                ctx.beginPath(); ctx.ellipse(0, 0, r * 0.7, r, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#1a0010'; ctx.fillRect(-1, -r * 0.6, 2, r * 1.2);
+                ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-2, -r * 0.4, 1.5, 0, Math.PI * 2); ctx.arc(2, -r * 0.4, 1.5, 0, Math.PI * 2); ctx.fill();
+                break; }
+            case 'swarm': {
+                // Swarmling: tiny fast critter
+                ctx.fillStyle = e.color; ctx.shadowColor = e.color; ctx.shadowBlur = 8;
+                // little legs
+                ctx.strokeStyle = e.color; ctx.lineWidth = 1.5;
+                for (let l = -1; l <= 1; l += 2) { ctx.beginPath(); ctx.moveTo(l * r * 0.5, r * 0.4); ctx.lineTo(l * r * 0.8, r * 0.9); ctx.stroke(); }
+                ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.fillStyle = '#222'; ctx.beginPath(); ctx.arc(0, -r * 0.2, r * 0.35, 0, Math.PI * 2); ctx.fill();
+                break; }
             default:
                 ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0; ctx.stroke();
         }
@@ -1343,6 +1489,19 @@ class TowerArcherGame {
             ctx.shadowBlur = 0; ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Inter';
             ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('⚡', 0, 0);
         }
+        ctx.restore();
+    }
+
+    drawEnemyProjectile(ctx, p) {
+        const ang = Math.atan2(p.vy, p.vx);
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(ang);
+        ctx.shadowColor = p.color; ctx.shadowBlur = 10;
+        ctx.fillStyle = p.color;
+        ctx.beginPath(); ctx.ellipse(0, 0, 7, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.7)';
+        ctx.beginPath(); ctx.arc(3, 0, 1.8, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
     }
 

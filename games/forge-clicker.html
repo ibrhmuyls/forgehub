@@ -3,23 +3,46 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Forge Clicker</title>
+<title>Forge Clicker — ForgeHub</title>
+<link rel="stylesheet" id="forge-ui-css" href="../forge-ui.css" />
 <style>
   :root { --bg:#0b0f1a; --panel:#131a2b; --line:#243049; --txt:#e2e8f0; --mut:#94a3b8; --acc:#f59e0b; --acc2:#6ad7ff; }
   * { box-sizing:border-box; }
   body { margin:0; font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); }
-  main { max-width:760px; margin:0 auto; padding:30px 22px 60px; text-align:center; }
+  .fh-main { max-width:780px; margin:0 auto; padding:30px 22px 60px; text-align:center; }
   button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--panel); color:var(--txt); padding:11px 18px; border-radius:11px; font-weight:600; transition:.15s; }
   button.primary { background:var(--acc); color:#1a1206; border-color:var(--acc); }
   button:disabled { opacity:.5; cursor:not-allowed; }
-  .anvil { font-size:96px; cursor:pointer; user-select:none; margin:18px 0; transition:transform .05s; filter:drop-shadow(0 6px 18px rgba(245,158,11,.35)); }
+  .anvil { font-size:104px; cursor:pointer; user-select:none; margin:14px 0; transition:transform .05s; filter:drop-shadow(0 6px 18px rgba(245,158,11,.35)); }
   .anvil:active { transform:scale(.9) rotate(-4deg); }
-  .stat { font-size:32px; font-weight:800; }
+  .stat { font-size:34px; font-weight:800; }
   .muted { color:var(--mut); }
   .card { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:18px; margin-top:18px; text-align:left; }
   .upg { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid var(--line); }
   .upg:first-of-type { border-top:0; }
   .upg .info b { display:block; } .upg .info span { color:var(--mut); font-size:13px; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media(max-width:640px){ .grid2{grid-template-columns:1fr;} }
+
+  /* Order / objective bar */
+  .order { background:linear-gradient(120deg,rgba(245,158,11,.12),rgba(106,215,255,.10)); border:1px solid var(--acc); border-radius:16px; padding:16px; margin-top:16px; position:relative; overflow:hidden; }
+  .order h3 { margin:0 0 6px; font-size:16px; }
+  .order .target { font-size:14px; color:var(--mut); }
+  .order .target b { color:var(--acc2); font-size:18px; }
+  .obar { height:12px; border-radius:8px; background:#0a1120; margin-top:10px; overflow:hidden; border:1px solid var(--line); }
+  .obar > i { display:block; height:100%; width:0%; background:linear-gradient(90deg,#f59e0b,#ff8a5c,#6ad7ff); transition:width .15s; }
+  .otimer { font-size:13px; color:var(--mut); margin-top:8px; }
+  .otimer b { color:#ff6b6b; }
+  .combo { position:absolute; top:10px; right:14px; font-weight:800; color:var(--acc); font-size:14px; opacity:0; transition:.2s; }
+  .combo.show { opacity:1; }
+
+  /* floating combo / crit popup */
+  .pop { position:fixed; pointer-events:none; font-weight:800; font-size:20px; color:var(--acc); text-shadow:0 2px 8px rgba(0,0,0,.6); animation:floatUp .8s ease-out forwards; z-index:9999; }
+  @keyframes floatUp { from { transform:translateY(0); opacity:1; } to { transform:translateY(-50px); opacity:0; } }
+
+  .pill { display:inline-block; padding:3px 10px; border-radius:999px; font-size:12px; font-weight:700; background:var(--line); color:var(--txt); }
+  .pill.ok { background:rgba(46,204,113,.2); color:#3ddc84; }
+  .pill.warn { background:rgba(255,107,107,.2); color:#ff6b6b; }
   footer { border-top:1px solid var(--line); padding:16px 22px; color:var(--mut); font-size:12px; text-align:center; }
 </style>
 </head>
@@ -30,11 +53,21 @@
     <div class="muted">Power forged</div>
     <div class="stat" id="power">0</div>
     <div class="anvil" id="anvil" title="Click to forge!">🔨</div>
-    <div class="muted">Per click: <span id="perClick">1</span></div>
+    <div class="muted">Per click: <span id="perClick">1</span> <span id="critNote" class="muted"></span></div>
 
-    <div class="panel card">
+    <!-- ORDER / OBJECTIVE -->
+    <div class="order">
+      <div class="combo" id="comboTag">COMBO x2</div>
+      <h3>⚒ Forge Order — Stage <span id="stageNum">1</span></h3>
+      <div class="target">Forge <b id="targetNum">200</b> power before the timer runs out.</div>
+      <div class="obar"><i id="obarFill"></i></div>
+      <div class="otimer">⏱ Time left: <b id="timerNum">60</b>s</div>
+      <div id="orderStatus" class="muted" style="margin-top:8px;font-size:13px"></div>
+    </div>
+
+    <div class="card">
       <h3 style="margin-top:0">On-chain upgrades</h3>
-      <p class="muted">Each upgrade is a real 0.1 USDC (testnet) payment on Arc. Stack them for more power per click.</p>
+      <p class="muted">Each upgrade is a real USDC (testnet) payment on Arc. Stack them for more power per click and passive forging.</p>
       <div class="upg">
         <div class="info"><b>⚒ Hammer V2</b><span>Double your per-click power.</span></div>
         <button class="primary btn" id="upgradeBtn">0.1 USDC</button>
@@ -42,6 +75,14 @@
       <div class="upg">
         <div class="info"><b>💎 Power Gem</b><span>+1 per click (stacks with hammer).</span></div>
         <button class="primary btn" id="gemBtn">0.1 USDC</button>
+      </div>
+      <div class="upg">
+        <div class="info"><b>🔥 Crit Forge</b><span>15% chance to forge ×10 power per click.</span></div>
+        <button class="primary btn" id="critBtn">0.2 USDC</button>
+      </div>
+      <div class="upg">
+        <div class="info"><b>⚙ Auto-Forge</b><span>+3 power/sec passively (idle income).</span></div>
+        <button class="primary btn" id="autoBtn">0.5 USDC</button>
       </div>
       <div id="upgStatus" class="muted" style="margin-top:8px"></div>
     </div>
@@ -56,7 +97,18 @@
 <script>
   const GAME_ID = "forge-clicker";
   const $ = (id) => document.getElementById(id);
-  let power = 0, perClick = 1, hammer = false, gem = false;
+
+  // Upgrades (itemId -> cost). Persisted on-chain via ForgeHub.hasPaid.
+  const UPGRADES = {
+    "hammer-v2": { btn:"upgradeBtn", cost:"0.1", label:"Hammer V2" },
+    "power-gem":  { btn:"gemBtn",     cost:"0.1", label:"Power Gem" },
+    "crit-forge": { btn:"critBtn",    cost:"0.2", label:"Crit Forge" },
+    "auto-forge": { btn:"autoBtn",    cost:"0.5", label:"Auto-Forge" }
+  };
+  let owned = { "hammer-v2":false, "power-gem":false, "crit-forge":false, "auto-forge":false };
+
+  let power = 0, perClick = 1, crit = false, auto = false;
+  let stage = 1, target = 200, stageTimer = 60, stageActive = false, orderDone = false;
 
   async function init() {
     if (window.ethereum) {
@@ -67,37 +119,135 @@
     if (!member) { showGate("You are not a ForgeHub member yet. <a href='../index.html' style='color:var(--acc2)'>Register (1 USDC) →</a>"); return; }
     $("play").hidden = false;
 
-    hammer = await ForgeHub.hasPaid(ForgeHub.address, GAME_ID, "hammer-v2");
-    gem = await ForgeHub.hasPaid(ForgeHub.address, GAME_ID, "power-gem");
+    for (const id of Object.keys(owned)) {
+      owned[id] = await ForgeHub.hasPaid(ForgeHub.address, GAME_ID, id);
+    }
     applyUpgrades();
 
     try { const s = localStorage.getItem("forge-clicker-power"); if (s) power = parseInt(s,10)||0; $("power").textContent = power; } catch {}
+    startStage(1);
+    requestAnimationFrame(loop);
   }
 
   function applyUpgrades() {
-    perClick = 1 + (hammer ? 1 : 0) + (gem ? 1 : 0);
+    perClick = 1 + (owned["hammer-v2"] ? 1 : 0) + (owned["power-gem"] ? 1 : 0);
+    crit = owned["crit-forge"];
+    auto = owned["auto-forge"];
     $("perClick").textContent = perClick;
-    $("upgradeBtn").disabled = hammer; $("upgradeBtn").textContent = hammer ? "Owned ✓" : "0.1 USDC";
-    $("gemBtn").disabled = gem; $("gemBtn").textContent = gem ? "Owned ✓" : "0.1 USDC";
+    $("critNote").textContent = crit ? " · 🔥 Crit ×10 (15%)" : "";
+    for (const id of Object.keys(UPGRADES)) {
+      const b = $(UPGRADES[id].btn);
+      b.disabled = owned[id];
+      b.textContent = owned[id] ? "Owned ✓" : UPGRADES[id].cost + " USDC";
+    }
   }
   function showGate(html){ $("gate").hidden=false; $("gate").innerHTML=html; }
 
-  $("anvil").onclick = () => {
-    power += perClick; $("power").textContent = power;
-    try { localStorage.setItem("forge-clicker-power", String(power)); } catch {}
+  // ---- Stage / Order system (goal + difficulty) ----
+  function startStage(n) {
+    stage = n;
+    target = Math.round(150 * Math.pow(1.6, n - 1));   // escalating objective
+    stageTimer = Math.max(25, 70 - (n - 1) * 4);          // less time as stages climb (difficulty)
+    stageActive = true; orderDone = false;
+    $("stageNum").textContent = stage;
+    $("targetNum").textContent = target;
+    $("timerNum").textContent = stageTimer;
+    $("obarFill").style.width = "0%";
+    $("orderStatus").textContent = "";
+  }
+
+  function completeStage() {
+    stageActive = false; orderDone = true;
+    const bonus = Math.round(target * 0.25);
+    power += bonus;
+    $("power").textContent = power;
+    savePower();
+    $("orderStatus").innerHTML = `<span class="pill ok">ORDER COMPLETE +${bonus} bonus power</span>`;
+    ForgeHub.recordScore(GAME_ID, stage, { stage });
+    ForgeHub.notify(`Stage ${stage} forged! +${bonus} bonus. Next order is tougher.`, "success");
+    setTimeout(() => startStage(stage + 1), 1400);
+  }
+
+  function failStage() {
+    stageActive = false;
+    $("orderStatus").innerHTML = `<span class="pill warn">Time up! Order failed — retry same stage</span>`;
+    ForgeHub.notify(`Order failed at stage ${stage}. Try again!`, "error");
+    setTimeout(() => startStage(stage), 1400);
+  }
+
+  // ---- Core loop ----
+  let lastT = performance.now();
+  function loop(now) {
+    const dt = (now - lastT) / 1000; lastT = now;
+    if (stageActive && !orderDone) {
+      stageTimer -= dt;
+      $("timerNum").textContent = Math.max(0, Math.ceil(stageTimer));
+      if (stageTimer <= 0) { stageTimer = 0; failStage(); }
+    }
+    if (auto && stageActive) {
+      const g = autoRate() * dt;
+      if (g > 0) { power += g; $("power").textContent = Math.floor(power); savePower(); checkOrder(); }
+    }
+    requestAnimationFrame(loop);
+  }
+  function autoRate(){ return 3; }
+
+  function checkOrder() {
+    if (!stageActive || orderDone) return;
+    const pct = Math.min(100, (power / target) * 100);
+    $("obarFill").style.width = pct + "%";
+    if (power >= target) completeStage();
+  }
+
+  // ---- Click / combo ----
+  let combo = 0, comboTimer = 0;
+  function popText(txt, x, y) {
+    const el = document.createElement("div");
+    el.className = "pop"; el.textContent = txt;
+    el.style.left = x + "px"; el.style.top = y + "px";
+    document.body.appendChild(el); setTimeout(() => el.remove(), 800);
+  }
+  $("anvil").onclick = (ev) => {
+    let gain = perClick;
+    let critHit = false;
+    if (crit && Math.random() < 0.15) { gain *= 10; critHit = true; }
+    power += gain;
+    $("power").textContent = power; savePower();
+
+    // combo
+    combo++; comboTimer = 1200;
+    if (combo >= 5) {
+      const mult = 1 + Math.floor(combo / 5) * 0.5;
+      gain = Math.round(gain * mult);
+      power += gain - (critHit ? perClick*10 : perClick);
+      $("power").textContent = power; savePower();
+    }
+    const tag = $("comboTag");
+    if (combo >= 3) { tag.textContent = "COMBO x" + combo; tag.classList.add("show"); }
+
+    popText((critHit ? "🔥×10 " : "") + "+" + gain, ev.clientX - 10, ev.clientY - 20);
+    checkOrder();
   };
 
-  $("upgradeBtn").onclick = () => buy("hammer-v2", () => { hammer = true; });
-  $("gemBtn").onclick = () => buy("power-gem", () => { gem = true; });
+  setInterval(() => {
+    if (comboTimer > 0) { comboTimer -= 200; if (comboTimer <= 0) { combo = 0; $("comboTag").classList.remove("show"); } }
+  }, 200);
 
-  async function buy(itemId, mark) {
-    const btn = itemId === "hammer-v2" ? $("upgradeBtn") : $("gemBtn");
+  function savePower(){ try { localStorage.setItem("forge-clicker-power", String(Math.floor(power))); } catch {} }
+
+  // ---- Upgrades ----
+  for (const id of Object.keys(UPGRADES)) {
+    $(UPGRADES[id].btn).onclick = () => buy(id);
+  }
+  async function buy(itemId) {
+    const cfg = UPGRADES[itemId];
+    const btn = $(cfg.btn);
     btn.disabled = true;
     const ok = await ForgeHub.txFlow({
-      gameId: GAME_ID, itemId, amountUSDC: "0.1", label: "Forge upgrade — 0.1 USDC",
-      onConfirmed: () => { mark(); applyUpgrades(); ForgeHub.recordScore(GAME_ID, power); ForgeHub.notify("Upgrade bought! Per-click power is now " + perClick + ".", "success"); }
+      gameId: GAME_ID, itemId, amountUSDC: cfg.cost, label: "Forge upgrade — " + cfg.cost + " USDC",
+      onConfirmed: () => { owned[itemId] = true; applyUpgrades(); ForgeHub.recordScore(GAME_ID, stage); ForgeHub.notify(cfg.label + " unlocked!", "success"); }
     });
-    if (!ok) { btn.disabled = (itemId === "hammer-v2") ? hammer : gem; }
+    if (!ok) btn.disabled = owned[itemId];
   }
 
   init();

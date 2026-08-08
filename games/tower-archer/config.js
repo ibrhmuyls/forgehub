@@ -69,6 +69,12 @@ window.ARC_CONFIG = {
         { name: 'Split', hp: 3, speed: 1.1, score: 35, color: '#594a4a', size: 22, sprite: 'split', lane: 'ground' },
         { name: 'Shield', hp: 5, speed: 0.9, score: 70, color: '#446688', size: 24, sprite: 'shield', lane: 'ground' },
         { name: 'Wraith', hp: 6, speed: 2.4, score: 90, color: '#9b59ff', size: 22, sprite: 'wraith', lane: 'air' },
+        // --- New variety (lightweight canvas-only) ---
+        { name: 'Swarmling', hp: 1, speed: 2.4, score: 15, color: '#f1c40f', size: 11, sprite: 'swarm', lane: 'ground' },
+        { name: 'Hornet', hp: 2, speed: 3.1, score: 60, color: '#ff0066', size: 15, sprite: 'hornet', lane: 'air' },
+        { name: 'Arcanist', hp: 7, speed: 0.85, score: 110, color: '#16e0bd', size: 24, sprite: 'mage', lane: 'air', ranged: true },
+        { name: 'Bombardier', hp: 8, speed: 0.8, score: 130, color: '#e67e22', size: 26, sprite: 'bomber', lane: 'ground', meleeBurst: true },
+        { name: 'Mystic', hp: 5, speed: 0.7, score: 140, color: '#2ecc71', size: 22, sprite: 'healer', lane: 'ground', heals: true },
         { name: 'Mini-Boss', hp: 60, speed: 0.7, score: 300, color: '#e84393', size: 52, sprite: 'miniboss', lane: 'ground' },
         { name: 'Boss', hp: 35, speed: 0.6, score: 400, color: '#FF4500', size: 46, sprite: 'boss', lane: 'ground' },
         { name: 'Mega-Boss', hp: 140, speed: 0.4, score: 800, color: '#ff1744', size: 72, sprite: 'megaboss', lane: 'ground' }

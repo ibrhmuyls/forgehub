@@ -34,14 +34,24 @@ const ERC20_ABI = [
 ];
 
 // Nav definition (single source of truth). Relative hrefs so links work from any subfolder (root or /games/X/).
+// Icons are inline SVG (no emoji) — sci-fi / pixel-art feel, inherit currentColor.
 const FH_PAGES = [
-  { id: "home",   label: "Home",        href: "index.html",            icon: "🏠" },
-  { id: "games",  label: "Games",       href: "games.html",            icon: "🎮" },
-  { id: "leaderboard", label: "Leaderboard", href: "leaderboard.html", icon: "🏆" },
-  { id: "achievements", label: "Achievements", href: "achievements.html", icon: "🎯" },
-  { id: "profile", label: "Profile",    href: "profile.html",          icon: "👤" },
-  { id: "settings", label: "Settings",  href: "settings.html",         icon: "⚙️" }
+  { id: "home",   label: "Home",        href: "index.html",
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v9h14v-9"/><path d="M10 19v-5h4v5"/></svg>' },
+  { id: "games",  label: "Games",       href: "games.html",
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="11" rx="5"/><line x1="8" y1="12" x2="8" y2="12.01"/><line x1="11" y1="12" x2="11" y2="12.01"/><circle cx="16.5" cy="11" r="1"/><path d="M15 14.5h3"/></svg>' },
+  { id: "leaderboard", label: "Leaderboard", href: "leaderboard.html",
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/><path d="M8 7l4-3 4 3"/></svg>' },
+  { id: "achievements", label: "Achievements", href: "achievements.html",
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M9 13l-1.5 7L12 18l4.5 2L15 13"/><path d="M12 4.5l1 2 2 .3-1.5 1.5.4 2-1.9-1-1.9 1 .4-2L9 6.8l2-.3z" fill="currentColor" stroke="none"/></svg>' },
+  { id: "profile", label: "Profile",    href: "profile.html",
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c.8-4 4-6 7.5-6s6.7 2 7.5 6"/></svg>' },
+  { id: "settings", label: "Settings",  href: "settings.html",
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M21.5 12h-3M5.5 12h-3M18.7 5.3l-2.1 2.1M7.4 16.6l-2.1 2.1M18.7 18.7l-2.1-2.1M7.4 7.4 5.3 5.3"/></svg>' }
 ];
+
+// Forge logo mark (anvil) — svg, inherits gradient via currentColor set in CSS
+const FH_LOGO_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-2 4H6L4 8z"/><path d="M6 12h12l-1 3H7L6 12z"/><path d="M10 15v4M14 15v4"/></svg>';
 
 // Resolve a nav href correctly whether we are at root or inside /games/X/
 function fhHref(href) {
@@ -314,10 +324,10 @@ function buildNav(){
   nav.setAttribute("aria-label", "Primary");
   nav.innerHTML = `
     <div class="nav-inner">
-      <a class="fh-brand" href="/index.html"><span class="mark">⚒</span> ForgeHub</a>
-      <button class="nav-burger" aria-label="Menu" aria-expanded="false">☰</button>
+      <a class="fh-brand" href="/index.html"><span class="mark">${FH_LOGO_SVG}</span> ForgeHub</a>
+      <button class="nav-burger" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div class="nav-links" id="fhNavLinks">
-        ${FH_PAGES.map(p => `<a href="${p.href}" class="${p.id === page ? "active" : ""}" aria-current="${p.id === page ? "page" : "false"}"><span aria-hidden="true">${p.icon}</span> ${p.label}</a>`).join("")}
+        ${FH_PAGES.map(p => `<a href="${p.href}" class="${p.id === page ? "active" : ""}" aria-current="${p.id === page ? "page" : "false"}"><span class="nav-ic" aria-hidden="true">${p.icon}</span> <span class="nav-txt">${p.label}</span></a>`).join("")}
       </div>
       <div class="nav-right" id="fhNavRight"></div>
     </div>
@@ -358,7 +368,7 @@ function renderNav(){
     w.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); toggleWalletMenu(); }});
     refreshWalletMenu();
   } else {
-    right.innerHTML = `<button class="btn primary sm" id="fhConnect">⚡ Connect Wallet</button>
+    right.innerHTML = `<button class="btn primary sm" id="fhConnect">Connect Wallet</button>
       <a class="btn ghost sm" href="${fhHref("games.html")}">Browse Games</a>`;
     right.querySelector("#fhConnect").addEventListener("click", async () => {
       try { await connectWallet(); renderNav(); await refreshBalance(); }
@@ -368,7 +378,7 @@ function renderNav(){
   // Hero CTA — single clear action. Nav already holds Connect Wallet, so the hero never duplicates it.
   const explore = document.querySelector(".hero .cta a.btn.primary");
   if (explore){
-    explore.textContent = isConnected() ? "🎮 Play Games" : "🎮 Explore Games";
+    explore.textContent = isConnected() ? "Play Games" : "Explore Games";
     explore.href = "games.html";
   }
 }
@@ -391,8 +401,8 @@ function refreshWalletMenu(){
     <div class="row"><span>Member</span><span class="${member?'ok':''}">${member?'Yes ✓':'No'}</span></div>
     <div class="row"><span>Total spent</span><span class="acc">${stats.spent} USDC</span></div>
     <hr style="border:0;border-top:1px solid var(--line);margin:6px 0;">
-    <button class="mi" id="fhSwitch">🔄 Switch wallet</button>
-    <button class="mi danger" id="fhDisconnect">⏏ Disconnect</button>`;
+    <button class="mi" id="fhSwitch">Switch wallet</button>
+    <button class="mi danger" id="fhDisconnect">Disconnect</button>`;
   m.querySelector("#fhSwitch").addEventListener("click", async () => {
     try { await window.ethereum.request({ method: "eth_requestAccounts" }); } catch(e){}
     m.classList.remove("open");
