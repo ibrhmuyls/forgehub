@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Arcy — Neon Runner · ForgeHub</title>
+  <link rel="stylesheet" id="forge-ui-css" href="../../forge-ui.css" />
+  <!-- anti-FOUC -->
+  <style id="fh-anti-fouc">
+    html,body{margin:0;background:#070b14;color:#eaf0ff;}
+    a{color:inherit;text-decoration:none;}
+    body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;}
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20260807f">
+</head>
+<body>
+<main class="fh-main">
+  <div id="canvas-container">
+    <canvas id="gameCanvas" width="1200" height="675"></canvas>
+    <div id="start-overlay">
+      <h1 id="start-logo">ARCY <span class="logo-sub">NEON RUNNER</span></h1>
+      <p id="start-tagline">OUTRUN THE FUTURE</p>
+      <div id="start-info">
+        <p class="info-line"><span class="key">SPACE</span> jump &middot; hold to auto-bounce</p>
+        <p class="info-line">Collect gold, hit <b>100 / level</b> target &middot; survive before energy runs out</p>
+        <div class="item-row">
+          <span class="item-chip"><i class="dot gold"></i>GOLD</span>
+          <span class="item-chip"><i class="dot energy"></i>ENERGY</span>
+          <span class="item-chip"><i class="dot mag"></i>MAGNET</span>
+          <span class="item-chip"><i class="dot shield"></i>SHIELD</span>
+          <span class="item-chip"><i class="dot speed"></i>SPEED</span>
+          <span class="item-chip"><i class="dot invis"></i>PHANTOM</span>
+        </div>
+        <p class="info-line small">Beware: 🔺 spikes &amp; 🚀 rockets hit you &middot; 🪨 rocks are jumped over</p>
+      </div>
+      <button id="startBtn">START RUN</button>
+    </div>
+  </div>
+</main>
+
+<footer style="border-top:1px solid var(--line);padding:16px 22px;color:var(--mut);font-size:12px;text-align:center;">
+  Built on Arc Testnet · USDC is a trademark of Circle. Testnet only.
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<script src="game.js?v=20260807ai" type="module"></script>
+<script src="../../forge.js"></script>
+<script src="../../platform.js"></script>
+</body>
+</html>

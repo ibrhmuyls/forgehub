@@ -8,5 +8,13 @@
     "payments": [
       { "itemId": "hammer-v2", "label": "Upgrade Hammer", "priceUSDC": 0.1 }
     ]
+  },
+  {
+    "id": "arcy-neon-runner",
+    "title": "Arcy — Neon Runner",
+    "emoji": "🏃",
+    "description": "Outrun the future. Dodge spikes & rockets, chain power-ups across 10 levels.",
+    "path": "games/arcy-neon-runner/index.html",
+    "payments": []
   }
 ]

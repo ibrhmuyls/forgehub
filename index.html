@@ -33,6 +33,25 @@
   .footer-note{margin-top:60px;border-top:1px solid var(--line);padding-top:22px;color:var(--mut2);font-size:13px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;}
   .footer-note a{color:var(--acc2);}
   @media(max-width:760px){.pt-grid{grid-template-columns:1fr;}}
+
+  /* NEW GAME announcement banner */
+  .new-game-banner{
+    display:flex;align-items:center;gap:20px;padding:22px 26px;border-radius:var(--r-lg);
+    background:linear-gradient(120deg, rgba(180,91,255,.16), rgba(59,196,255,.12));
+    border:1px solid var(--acc);box-shadow:var(--shadow-glow);
+    text-decoration:none;color:inherit;position:relative;overflow:hidden;
+    animation:fadeUp .6s var(--ease) both;transition:transform .22s var(--ease),box-shadow .22s,filter .22s;
+  }
+  .new-game-banner:hover{transform:translateY(-4px);box-shadow:0 0 38px rgba(180,91,255,.4);filter:brightness(1.05);}
+  .new-game-banner .ng-badge{
+    flex:none;background:var(--grad);color:#0a0f1c;font-weight:900;font-size:12px;letter-spacing:.12em;
+    padding:8px 14px;border-radius:999px;text-transform:uppercase;box-shadow:var(--shadow-glow);
+  }
+  .new-game-banner .ng-body{flex:1;min-width:0;}
+  .new-game-banner .ng-body h3{margin:0 0 6px;font-size:21px;}
+  .new-game-banner .ng-body p{margin:0;color:var(--mut);font-size:14px;line-height:1.5;}
+  .new-game-banner .ng-cta{flex:none;font-weight:800;font-size:15px;color:var(--acc);white-space:nowrap;}
+  @media(max-width:680px){.new-game-banner{flex-direction:column;align-items:flex-start;gap:12px;}.new-game-banner .ng-cta{align-self:flex-end;}}
 </style>
 </head>
 <body>
@@ -47,11 +66,23 @@
       <a class="btn primary lg" href="games.html">🎮 Explore Games</a>
     </div>
     <div class="hero-stats">
-      <div class="hs"><b>4</b>Games live</div>
+      <div class="hs"><b>5</b>Games live</div>
       <div class="hs"><b>Arc Testnet</b>Network</div>
       <div class="hs"><b>USDC</b>Native payments</div>
       <div class="hs"><b>0</b>Servers</div>
     </div>
+  </section>
+
+  <!-- NEW GAME ANNOUNCEMENT -->
+  <section class="fh-section">
+    <a class="new-game-banner" href="games/arcy-neon-runner/index.html">
+      <div class="ng-badge">NEW GAME</div>
+      <div class="ng-body">
+        <h3>🏃 Arcy — Neon Runner</h3>
+        <p>Outrun the future across 10 levels. Dodge neon spikes &amp; rockets, chain Magnet · Shield · Speed · Phantom power-ups. Free to play — no wallet required to start.</p>
+      </div>
+      <div class="ng-cta">Play now →</div>
+    </a>
   </section>
 
   <!-- WHY -->
