@@ -182,8 +182,18 @@ async function enforceAccessGate() {
             '</div>';
         const rb = document.getElementById('gateRegister');
         if (rb) rb.addEventListener('click', async () => {
-          try { const ok = await ForgeHub.registerMember(); if (ok) location.reload(); }
-          catch(e){ ForgeHub.notify(e.message || String(e), 'error'); }
+          if (rb.disabled) return;
+          rb.disabled = true;
+          const orig = rb.textContent;
+          try {
+            const ok = await ForgeHub.registerMember((stage) => {
+              const map = { connect:'Connecting…', approve:'Approving…', register:'Confirm in wallet…', confirm:'Registering…', done:'✓ Member!', member:'✓ Already a member', error:orig };
+              if (map[stage]) rb.textContent = (stage==='done'||stage==='member') ? map[stage] : '⏳ ' + map[stage];
+            });
+            if (ok === 'member'){ ForgeHub.notify("You're already a Playforge member — go play!", "info"); rb.disabled = false; rb.textContent = orig; }
+            else if (ok){ location.reload(); }
+            else { rb.disabled = false; rb.textContent = orig; }
+          } catch(e){ ForgeHub.notify(e.message || String(e), 'error'); rb.disabled = false; rb.textContent = orig; }
         });
     } catch (e) { /* fall through; start button will gate again */ }
 }

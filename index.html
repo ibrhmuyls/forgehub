@@ -231,18 +231,39 @@
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
 <script src="forge.js"></script>
 <script>
-  // Register button → on-chain membership (1 USDC).
+  // Register button → on-chain membership (1 USDC), with live state.
   const regBtn = document.getElementById("heroRegister");
-  if (regBtn) regBtn.addEventListener("click", async () => {
-    try {
-      if (!window.ForgeHub) return;
-      const ok = await window.ForgeHub.registerMember();
-      if (ok) { window.ForgeHub.notify("You're in! Browse the games.", "success"); }
-    } catch (e) {
-      const m = (e && e.message) ? e.message : String(e);
-      window.ForgeHub && window.ForgeHub.notify("Registration failed: " + m.slice(0, 80), "error");
-    }
-  });
+  if (regBtn) {
+    const label = regBtn.querySelector(".reg-label") || regBtn;
+    const STATES = {
+      connect:   { t: "Connecting wallet…", s: true },
+      approve:   { t: "Approving USDC…", s: true },
+      register:  { t: "Confirm in wallet…", s: true },
+      confirm:   { t: "Registering on-chain…", s: true },
+      done:      { t: "✓ Member!", s: false },
+      member:    { t: "✓ Already a member", s: false },
+      error:     { t: "Register · 1 USDC", s: false }
+    };
+    regBtn.addEventListener("click", async () => {
+      if (regBtn.disabled) return;
+      regBtn.disabled = true;
+      try {
+        const ok = await window.ForgeHub.registerMember((stage) => {
+          const st = STATES[stage];
+          if (st){ regBtn.textContent = (st.s ? "⏳ " : "") + st.t; }
+        });
+        if (ok === "member"){ window.ForgeHub.notify("You're already a Playforge member — go play!", "info"); }
+        else if (ok){ window.ForgeHub.notify("Welcome to Playforge! Membership active.", "success"); }
+      } catch (e) {
+        const m = (e && e.message) ? e.message : String(e);
+        const rejected = /4001|User rejected/i.test(m);
+        window.ForgeHub && window.ForgeHub.notify(rejected ? "Registration cancelled." : "Registration failed: " + m.slice(0, 70), rejected ? "warn" : "error");
+      } finally {
+        regBtn.disabled = false;
+        regBtn.textContent = "Register · 1 USDC";
+      }
+    });
+  }
 </script>
 </body>
 </html>

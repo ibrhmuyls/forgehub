@@ -251,17 +251,32 @@ async function ensureMember(){
   const m = await isRegistered(userAddress);
   if (!m) await register();
 }
-// UI entry point: connect (if needed) + register on-chain (1 USDC). Returns true on success.
-async function registerMember(){
-  if (!isConnected()){ await connectWallet(); }
-  if (!isConnected()) return false;
-  await ensureAllowance();
-  const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, signer);
-  notify("Registering on Playforge — confirm 1 USDC in your wallet…", "info", { ttl: 6000 });
-  const tx = await c.register(); await tx.wait();
-  notify("Welcome to Playforge! Membership active ✅", "success", { txHash: tx.hash });
-  renderNav(); emitWalletChange();
-  return true;
+// UI entry point: connect (if needed) + register on-chain (1 USDC).
+// onState(stage) lets callers drive button spinners/labels.
+// Stages: 'connect' | 'approve' | 'register' | 'confirm' | 'done' | 'error' | 'member'
+async function registerMember(onState){
+  const set = (s) => { try { onState && onState(s); } catch(e){} };
+  try {
+    if (!isConnected()){ set('connect'); await connectWallet(); }
+    if (!isConnected()){ set('error'); return false; }
+    // Already a member? short-circuit with a friendly notice.
+    if (await isRegistered(userAddress)){ set('member'); return 'member'; }
+    set('approve');
+    await ensureAllowance();
+    const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, signer);
+    set('register');
+    notify("Registering on Playforge — confirm 1 USDC in your wallet…", "info", { ttl: 6000 });
+    const tx = await c.register();
+    set('confirm');
+    await tx.wait();
+    notify("Welcome to Playforge! Membership active ✅", "success", { txHash: tx.hash });
+    renderNav(); emitWalletChange();
+    set('done');
+    return true;
+  } catch (e) {
+    set('error');
+    throw e;
+  }
 }
 // REAL pay: approve → ensureMember → pay → receipt. Returns tx.
 async function pay(gameId, itemId, amountUSDC){
@@ -427,20 +442,22 @@ function buildNav(){
     }
   });
 }
-function renderNav(){
+async function renderNav(){
   const right = document.getElementById("fhNavRight");
   if (!right) return;
   if (isConnected()){
     const bal = window.__fhBalCache || "—";
+    const member = await getMemberStatus(userAddress).catch(()=>false);
     right.innerHTML = `
+      <span class="fh-member-pill" title="Playforge membership">${member ? "✓ Member" : "Not a member"}</span>
       <div class="fh-wallet" id="fhWallet" role="button" tabindex="0" aria-haspopup="true" aria-label="Account menu">
-        <span class="dot" title="Connected"></span>
+        <span class="dot ${member ? "ok" : ""}" title="${member ? "Member" : "Connected"}"></span>
         <span class="addr">${shortAddr(userAddress)}</span>
         <svg class="wchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
       </div>`;
     const w = right.querySelector("#fhWallet");
     w.addEventListener("click", toggleWalletMenu);
-    w.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); toggleWalletMenu(); }});
+    w.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleWalletMenu(); } });
     refreshWalletMenu();
   } else {
     right.innerHTML = `<button class="btn primary sm" id="fhConnect">Connect Wallet</button>
