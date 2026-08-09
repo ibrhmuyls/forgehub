@@ -87,8 +87,7 @@
       a.style.animationDelay = (i * 0.06) + "s";
       a.innerHTML = `
         <div class="art">
-          ${g.cover ? `<img class="cover" src="${encodeURI(g.cover)}" alt="${g.title}" loading="lazy" onerror="this.style.display='none'">` : ""}
-          <span class="game-ic ${g.cover ? 'over' : ''}">${g.icon}</span>
+          ${g.cover ? `<img class="cover" src="${encodeURI(g.cover)}" alt="${g.title}" loading="lazy" onerror="this.style.display='none'">` : `<span class="game-ic">${g.icon}</span>`}
           <span class="diff">${g.diff}</span>
           <span class="status">● Live</span>
         </div>
