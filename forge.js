@@ -289,10 +289,47 @@ async function txFlow(opts){
   }
 }
 
-// ─── Membership gate (soft): play is allowed; membership auto-handled on first spend.
-async function requireMember(){
-  if (!isConnected()){ try { await connectWallet(); renderNav(); } catch(e){ notify(e.message||String(e),"error"); return false; } }
-  return true;
+// ─── Game access rules ──────────────────────────────────────
+// Platform model (see ForgeArcade.sol): players register once (1 USDC) to become a
+// member, then all in-game payments require membership. Arcy is the free, no-account
+// showcase game; every other title requires an active membership.
+const FREE_GAMES = new Set(["arcy-neon-runner", "arcy"]);
+const GAME_IDS = {
+  "tower-archer": "tower-archer",
+  "forge-clicker": "forge-clicker",
+  "deep-waters": "deep-waters",
+  "derin-sular": "deep-waters",
+  "star-catcher": "star-catcher",
+  "arcy-neon-runner": "arcy-neon-runner"
+};
+function resolveGameId(raw){
+  if (!raw) return "";
+  return GAME_IDS[raw] || raw;
+}
+// Central access gate. Returns true if the connected wallet may play `gameId`.
+// Free games (Arcy) always allowed. Everything else requires an active membership —
+// but we do NOT auto-register; the player must explicitly join Playforge first.
+async function playAllowed(gameId){
+  const gid = resolveGameId(gameId);
+  if (FREE_GAMES.has(gid)) return true;
+  if (!isConnected()){
+    try { await connectWallet(); renderNav(); }
+    catch(e){ notify(e.message||String(e), "error"); return false; }
+  }
+  try {
+    const m = await isRegistered(userAddress);
+    if (m) return true;
+    notify("This game requires Playforge membership (1 USDC). Connect a wallet and register to play.", "warn");
+    return false;   // block — no automatic registration
+  } catch(e){
+    const msg = (e && e.message) ? e.message : String(e);
+    notify("Membership check failed: " + msg.slice(0, 90), "error");
+    return false;
+  }
+}
+// Backwards-compatible alias used by older game entry points.
+async function requireMember(gameId){
+  return playAllowed(gameId || "");
 }
 
 // ─── Record a free score (no chain) — used by games for leaderboard ----------
@@ -529,7 +566,7 @@ function bootForge(){
 window.Playforge = window.ForgeHub = {
   USDC_ADDRESS, CONTRACT_ADDRESS, CHAIN_ID, RPC_URL, EXPLORER_URL, MEMBERSHIP_FEE,
   connectWallet, isConnected, shortAddr, isRegistered, hasPaid, getUSDCBalance,
-  getMemberStatus, getLocalStats, pay, notify, requireMember, txFlow,
+  getMemberStatus, getLocalStats, pay, notify, requireMember, playAllowed, txFlow,
   recordScore, getProfile, getAchievements, getScores, seasonInfo, refreshBalance, renderNav, bootForge,
   get address(){ return userAddress; }
 };

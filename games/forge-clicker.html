@@ -118,8 +118,8 @@
       try { const a = await window.ethereum.request({method:"eth_accounts"}); if (a.length) await ForgeHub.connectWallet(); } catch {}
     }
     if (!ForgeHub.address) { showGate("Connect your wallet to forge."); return; }
-    const member = await ForgeHub.isRegistered();
-    if (!member) { showGate("You are not a Playforge member yet. <a href='../index.html' style='color:var(--acc2)'>Register (1 USDC) →</a>"); return; }
+    const allowed = await ForgeHub.playAllowed("forge-clicker");
+    if (!allowed) { showGate("You are not a Playforge member yet. <a href='../index.html' style='color:var(--acc2)'>Register (1 USDC) →</a>"); return; }
     $("play").hidden = false;
 
     for (const id of Object.keys(owned)) {

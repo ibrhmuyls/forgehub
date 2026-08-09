@@ -115,6 +115,23 @@
     let line={state:'idle',x:.58,y:.58,tx:.58,ty:.58,progress:0,wait:0,bite:0,hooked:null,tension:0,reelProgress:0,escape:0};
     let ripples=[], particles=[], rain=[], floatingFish=[], input={keys:{}};
     let audioCtx=null, lastToast=0;
+
+    // ─── Playforge access gate: Deep Waters requires membership (1 USDC) ───
+    if (typeof ForgeHub !== 'undefined') {
+      try {
+        const allowed = await ForgeHub.playAllowed('deep-waters');
+        if (!allowed) {
+          document.querySelector('.app').innerHTML =
+            '<div style="margin:auto;text-align:center;padding:40px;color:#eaf7ff">' +
+            '<h2>Join Playforge to fish</h2>' +
+            '<p style="color:#a4c9d7">Deep Waters is a members-only game. Connect a wallet and register (1 USDC) to play.</p>' +
+            '<a class="btn primary" href="../index.html" style="display:inline-block;margin-top:14px;padding:12px 24px;border-radius:12px;background:#7c5cff;color:#08110a;text-decoration:none;font-weight:700">Register on Playforge →</a>' +
+            '</div>';
+          return;
+        }
+      } catch (e) { /* fall through; forge.js will gate on first payment */ }
+    }
+
     function save(){localStorage.setItem(saveKey,JSON.stringify(game));}
     function clamp(v,a,b){return Math.max(a,Math.min(b,v));} function lerp(a,b,t){return a+(b-a)*t;} function rand(a,b){return a+Math.random()*(b-a);} function pick(a){return a[Math.floor(Math.random()*a.length)];}
     function fmt(n){return new Intl.NumberFormat('en-US').format(Math.round(n));} function kg(n){return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg';}

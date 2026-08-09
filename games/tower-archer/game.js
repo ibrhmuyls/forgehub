@@ -173,6 +173,31 @@ class TowerArcherGame {
         this.bossWarning = 0;
         // Boss encounter every 5th stage
         if ((this.stage % 5) === 0) { this.spawnBossWave(); }
+        // Cinematic stage announce
+        this.announceStage('Stage', String(this.stage), this.stage % 5 === 0 ? 'Boss stage — hold the line!' : 'Defend the tower');
+    }
+
+    announceStage(kicker, title, sub) {
+        const el = document.getElementById('stage-announce');
+        if (!el) return;
+        document.getElementById('sa-kicker').textContent = kicker;
+        document.getElementById('sa-title').textContent = title;
+        document.getElementById('sa-sub').textContent = sub || '';
+        el.classList.remove('show');
+        void el.offsetWidth;   // restart animation
+        el.classList.add('show');
+    }
+
+    showPaymentOverlay(label) {
+        const el = document.getElementById('payment-overlay');
+        if (!el) return;
+        const sub = document.getElementById('po-sub');
+        if (sub && label) sub.textContent = label;
+        el.classList.add('show');
+    }
+    hidePaymentOverlay() {
+        const el = document.getElementById('payment-overlay');
+        if (el) el.classList.remove('show');
     }
 
     triggerFx(kind) {
@@ -708,7 +733,7 @@ class TowerArcherGame {
                         this.waveEnemiesRemaining = this.getWaveEnemyCount();
                         this.enemySpawnTimer = 1200;
                         this.totalEnemiesInStage += this.waveEnemiesRemaining;
-                        window.ui.showNotification('Wave ' + this.wave + ' - Get Ready!');
+                        this.announceStage('Wave', String(this.wave), 'Incoming!');
                     }
                 }, 2000 / this.speed);
                 this.waveActive = false;
@@ -784,6 +809,9 @@ class TowerArcherGame {
         }
 
         this._purchaseLocked = true;
+        const prevPaused = this.paused;
+        this.paused = true;   // freeze gameplay while the wallet confirms the tx
+        this.showPaymentOverlay('Approve ' + cost + ' USDC in your wallet to continue.');
         try {
             // Playforge unified transaction flow: opens wallet, waits for confirmation,
             // then applies the upgrade effect (no fake/immediate upgrade).
@@ -814,6 +842,8 @@ class TowerArcherGame {
             return false;
         } finally {
             this._purchaseLocked = false;
+            this.hidePaymentOverlay();
+            if (!prevPaused) this.paused = false;   // resume only if we paused it for the tx
         }
     }
 
@@ -822,6 +852,9 @@ class TowerArcherGame {
         if (this._purchaseLocked) { window.ui.showNotification('Wait for the previous transaction to finish.'); return; }
         if (typeof ForgeHub === 'undefined') { window.ui.showNotification('Wallet not loaded.'); return; }
         this._purchaseLocked = true;
+        const prevPaused = this.paused;
+        this.paused = true;
+        this.showPaymentOverlay('Approve 0.1 USDC in your wallet to continue.');
         try {
             const ok = await ForgeHub.txFlow({
                 gameId: 'tower-archer', itemId: 'boss-rush', amountUSDC: '0.1', label: 'Boss Rush — 0.1 USDC',
@@ -841,6 +874,8 @@ class TowerArcherGame {
             return ok;
         } finally {
             this._purchaseLocked = false;
+            this.hidePaymentOverlay();
+            if (!prevPaused) this.paused = false;
         }
     }
 
@@ -849,6 +884,9 @@ class TowerArcherGame {
         if (this._purchaseLocked) { window.ui.showNotification('Wait for the previous transaction to finish.'); return; }
         if (typeof ForgeHub === 'undefined') { window.ui.showNotification('Wallet not loaded.'); return; }
         this._purchaseLocked = true;
+        const prevPaused = this.paused;
+        this.paused = true;
+        this.showPaymentOverlay('Approve 0.2 USDC in your wallet to continue.');
         try {
             const ok = await ForgeHub.txFlow({
                 gameId: 'tower-archer', itemId: 'rain-of-arrows', amountUSDC: '0.2', label: 'Rain of Arrows — 0.2 USDC',
@@ -867,6 +905,8 @@ class TowerArcherGame {
             return ok;
         } finally {
             this._purchaseLocked = false;
+            this.hidePaymentOverlay();
+            if (!prevPaused) this.paused = false;
         }
     }
 

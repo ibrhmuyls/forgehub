@@ -190,6 +190,62 @@ body{display:flex;flex-direction:column;height:100%;overflow:hidden}
 }
 .notification.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+/* Stage / Wave announce overlay (cinematic intro) */
+#stage-announce {
+  position: absolute; inset: 0; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; pointer-events: none; z-index: 20;
+  opacity: 0; text-align: center;
+}
+#stage-announce.show { animation: stageAnnounce 1.8s ease both; }
+@keyframes stageAnnounce {
+  0% { opacity: 0; transform: scale(1.12); letter-spacing: .4em; }
+  18% { opacity: 1; transform: scale(1); letter-spacing: .12em; }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: scale(.96); }
+}
+#stage-announce .sa-kicker { font-size: 13px; letter-spacing: .3em; text-transform: uppercase; color: var(--acc2); margin-bottom: 8px; }
+#stage-announce .sa-title {
+  font-family: 'Press Start 2P', monospace; font-size: clamp(26px, 6vw, 52px); margin: 0;
+  background: var(--acc-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+  text-shadow: 0 0 40px rgba(124,92,255,.5);
+}
+#stage-announce .sa-sub { margin-top: 12px; color: var(--muted); font-size: 14px; }
+
+/* Payment / confirming overlay */
+#payment-overlay {
+  position: absolute; inset: 0; display: none; flex-direction: column;
+  align-items: center; justify-content: center; z-index: 25;
+  background: rgba(5,8,14,.55); backdrop-filter: blur(4px);
+}
+#payment-overlay.show { display: flex; animation: fadeIn .2s ease both; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+#payment-overlay .po-card {
+  background: var(--glass); border: 1px solid var(--acc); border-radius: 18px;
+  padding: 28px 34px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.55);
+  max-width: 340px;
+}
+#payment-overlay .po-spinner {
+  width: 38px; height: 38px; margin: 0 auto 16px; border-radius: 50%;
+  border: 3px solid rgba(124,92,255,.25); border-top-color: var(--acc);
+  animation: spin .8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+#payment-overlay .po-title { font-weight: 800; font-size: 17px; margin-bottom: 6px; }
+#payment-overlay .po-sub { color: var(--muted); font-size: 13px; line-height: 1.5; }
+
+/* Pause overlay — richer, dimmed, with stats */
+#pause-overlay { background: rgba(5,8,14,.66); backdrop-filter: blur(6px); z-index: 30; }
+#pause-overlay .overlay-content {
+  background: var(--glass); border: 1px solid var(--line); border-radius: 20px;
+  padding: 38px 44px; text-align: center; box-shadow: 0 30px 80px rgba(0,0,0,.55);
+  display: flex; flex-direction: column; gap: 14px; align-items: center;
+}
+#pause-overlay h2 {
+  font-family: 'Press Start 2P', monospace; font-size: 22px; margin: 0 0 6px;
+  background: var(--acc-grad); -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+#pause-overlay .pause-meta { color: var(--muted); font-size: 12px; margin-bottom: 8px; }
+
 .hidden { display: none !important; }
 
 /* Responsive */

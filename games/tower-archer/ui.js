@@ -53,8 +53,17 @@ class GameUI {
     }
 
     togglePause() {
-        this.overlays.pause.classList.toggle('hidden');
-        return !this.overlays.pause.classList.contains('hidden');
+        const willPause = this.overlays.pause.classList.contains('hidden');
+        if (willPause) {
+            this.overlays.pause.classList.remove('hidden');
+            const meta = document.getElementById('pause-meta');
+            if (meta && window.game) meta.textContent = 'Stage ' + window.game.stage + ' · Score ' + window.game.score;
+            if (window.game) window.game.paused = true;   // freeze the simulation
+        } else {
+            this.overlays.pause.classList.add('hidden');
+            if (window.game) window.game.paused = false;  // resume the simulation
+        }
+        return willPause;
     }
 
     quitToMenu() {
@@ -142,7 +151,7 @@ class GameUI {
     async gateMember() {
         if (typeof ForgeHub === 'undefined') return true;
         try {
-            return await ForgeHub.requireMember();
+            return await ForgeHub.playAllowed('tower-archer');
         } catch (e) {
             ForgeHub.notify(e.message || String(e), "error");
             return false;
@@ -168,6 +177,14 @@ function setupUpgradeButtons() {
         const suffix = type === 'extra_arrow' ? 'extra-arrow' : type;
         const btn = document.getElementById('upgrade-' + suffix + '-btn');
         if (!btn) return;
+        // Sync the displayed price with ARC_CONFIG (single source of truth)
+        const cfg = (window.ARC_CONFIG && window.ARC_CONFIG.upgrades) ? window.ARC_CONFIG.upgrades[type] : null;
+        if (cfg) {
+            const costText = (cfg.cost * 1).toFixed(cfg.cost < 1 ? 2 : 0) + ' USDC';
+            btn.setAttribute('data-cost', String(cfg.cost));
+            const costEl = btn.querySelector('.upgrade-cost');
+            if (costEl) costEl.textContent = costText;
+        }
         btn.addEventListener('click', () => {
             if (!window.game) return;
             const success = window.game.purchaseUpgrade(type);

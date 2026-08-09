@@ -103,9 +103,23 @@
                     </div>
                 </div>
             </div>
-
+            <!-- Game container -->
             <div id="game-container">
                 <canvas id="game-canvas"></canvas>
+                <!-- Cinematic stage/wave announce -->
+                <div id="stage-announce">
+                    <div class="sa-kicker" id="sa-kicker">Stage</div>
+                    <h1 class="sa-title" id="sa-title">1</h1>
+                    <div class="sa-sub" id="sa-sub"></div>
+                </div>
+                <!-- Payment confirming overlay -->
+                <div id="payment-overlay">
+                    <div class="po-card">
+                        <div class="po-spinner"></div>
+                        <div class="po-title">Confirming payment…</div>
+                        <div class="po-sub" id="po-sub">Approve in your wallet to continue.</div>
+                    </div>
+                </div>
                 <div id="fx-overlay"></div>
                 <div id="combo-pop"></div>
             </div>
@@ -165,7 +179,8 @@
         <!-- Pause Overlay -->
         <div id="pause-overlay" class="overlay hidden">
             <div class="overlay-content">
-                <h2>Paused</h2>
+                <h2>Game Paused</h2>
+                <div class="pause-meta" id="pause-meta">Stage 1 · Score 0</div>
                 <button id="resume-btn" class="btn btn-primary">Resume</button>
                 <button id="quit-btn" class="btn btn-secondary">Quit to Menu</button>
             </div>
