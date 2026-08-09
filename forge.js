@@ -43,7 +43,10 @@ const FH_PAGES = [
   { id: "leaderboard", label: "Leaderboard", href: "leaderboard.html",
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V10M12 20V4M19 20v-7"/><path d="M3 20h18"/><path d="M8 7l4-3 4 3"/></svg>' },
   { id: "achievements", label: "Achievements", href: "achievements.html",
-    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M9 13l-1.5 7L12 18l4.5 2L15 13"/><path d="M12 4.5l1 2 2 .3-1.5 1.5.4 2-1.9-1-1.9 1 .4-2L9 6.8l2-.3z" fill="currentColor" stroke="none"/></svg>' },
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5"/><path d="M9 13l-1.5 7L12 18l4.5 2L15 13"/><path d="M12 4.5l1 2 2 .3-1.5 1.5.4 2-1.9-1-1.9 1 .4-2L9 6.8l2-.3z" fill="currentColor" stroke="none"/></svg>' }
+];
+// Account-only pages — shown inside the wallet/account dropdown, not the main nav.
+const FH_ACCOUNT_PAGES = [
   { id: "profile", label: "Profile",    href: "profile.html",
     icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20c.8-4 4-6 7.5-6s6.7 2 7.5 6"/></svg>' },
   { id: "settings", label: "Settings",  href: "settings.html",
@@ -373,12 +376,10 @@ function renderNav(){
   if (isConnected()){
     const bal = window.__fhBalCache || "—";
     right.innerHTML = `
-      <div class="fh-wallet" id="fhWallet" role="button" tabindex="0" aria-haspopup="true" aria-label="Wallet menu">
+      <div class="fh-wallet" id="fhWallet" role="button" tabindex="0" aria-haspopup="true" aria-label="Account menu">
         <span class="dot" title="Connected"></span>
         <span class="addr">${shortAddr(userAddress)}</span>
-        <span class="net">Arc Testnet</span>
-        <span class="bal">${bal} USDC</span>
-        <button class="wmenu-btn" aria-label="Open wallet menu">▾</button>
+        <svg class="wchev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
       </div>`;
     const w = right.querySelector("#fhWallet");
     w.addEventListener("click", toggleWalletMenu);
@@ -395,7 +396,7 @@ function renderNav(){
   // Hero CTA — single clear action. Nav already holds Connect Wallet, so the hero never duplicates it.
   const explore = document.querySelector(".hero .cta a.btn.primary");
   if (explore){
-    explore.textContent = isConnected() ? "Play Games" : "Explore Games";
+    explore.textContent = "Explore Games";
     explore.href = "games.html";
   }
 }
@@ -412,14 +413,16 @@ function refreshWalletMenu(){
   const member = FH_LEDGER[userAddress] && (FH_LEDGER[userAddress].payments>0 || FH_LEDGER[userAddress].spent>0);
   const stats = getLocalStats(userAddress);
   m.innerHTML = `
-    <div class="row"><span>Address</span><span>${shortAddr(userAddress)}</span></div>
-    <div class="row"><span>Network</span><span>Arc Testnet</span></div>
-    <div class="row"><span>USDC</span><span class="cy">${window.__fhBalCache||"—"}</span></div>
-    <div class="row"><span>Member</span><span class="${member?'ok':''}">${member?'Yes ✓':'No'}</span></div>
-    <div class="row"><span>Total spent</span><span class="acc">${stats.spent} USDC</span></div>
-    <hr style="border:0;border-top:1px solid var(--line);margin:6px 0;">
-    <button class="mi" id="fhSwitch">Switch wallet</button>
-    <button class="mi danger" id="fhDisconnect">Disconnect</button>`;
+    <div class="wm-head">
+      <span class="dot"></span>
+      <span class="addr">${shortAddr(userAddress)}</span>
+    </div>
+    <div class="wm-sub">Arc Testnet · ${window.__fhBalCache||"—"} USDC</div>
+    <hr style="border:0;border-top:1px solid var(--line);margin:8px 0;">
+    ${FH_ACCOUNT_PAGES.map(p => `<a class="mi" href="${fhHref(p.href)}">${p.icon}<span>${p.label}</span></a>`).join("")}
+    <hr style="border:0;border-top:1px solid var(--line);margin:8px 0;">
+    <button class="mi" id="fhSwitch">↔ Switch wallet</button>
+    <button class="mi danger" id="fhDisconnect">⏏ Disconnect</button>`;
   m.querySelector("#fhSwitch").addEventListener("click", async () => {
     try { await window.ethereum.request({ method: "eth_requestAccounts" }); } catch(e){}
     m.classList.remove("open");
