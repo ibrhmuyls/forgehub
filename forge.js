@@ -251,6 +251,18 @@ async function ensureMember(){
   const m = await isRegistered(userAddress);
   if (!m) await register();
 }
+// UI entry point: connect (if needed) + register on-chain (1 USDC). Returns true on success.
+async function registerMember(){
+  if (!isConnected()){ await connectWallet(); }
+  if (!isConnected()) return false;
+  await ensureAllowance();
+  const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, signer);
+  notify("Registering on Playforge — confirm 1 USDC in your wallet…", "info", { ttl: 6000 });
+  const tx = await c.register(); await tx.wait();
+  notify("Welcome to Playforge! Membership active ✅", "success", { txHash: tx.hash });
+  renderNav(); emitWalletChange();
+  return true;
+}
 // REAL pay: approve → ensureMember → pay → receipt. Returns tx.
 async function pay(gameId, itemId, amountUSDC){
   const amount = ethers.parseUnits(amountUSDC, 6);
@@ -584,7 +596,7 @@ window.Playforge = window.ForgeHub = {
   USDC_ADDRESS, CONTRACT_ADDRESS, CHAIN_ID, RPC_URL, EXPLORER_URL, MEMBERSHIP_FEE,
   connectWallet, isConnected, shortAddr, isRegistered, hasPaid, getUSDCBalance,
   getMemberStatus, getLocalStats, pay, notify, requireMember, playAllowed, txFlow,
-  recordScore, getProfile, getAchievements, getScores, seasonInfo, refreshBalance, renderNav, bootForge,
+  registerMember, recordScore, getProfile, getAchievements, getScores, seasonInfo, refreshBalance, renderNav, bootForge,
   disconnectWallet, onWalletChange, emitWalletChange,
   get address(){ return userAddress; }
 };

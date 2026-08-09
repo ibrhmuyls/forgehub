@@ -124,9 +124,14 @@
           document.querySelector('.app').innerHTML =
             '<div style="margin:auto;text-align:center;padding:40px;color:#eaf7ff">' +
             '<h2>Join Playforge to fish</h2>' +
-            '<p style="color:#a4c9d7">Deep Waters is a members-only game. Connect a wallet and register (1 USDC) to play.</p>' +
-            '<a class="btn primary" href="../index.html" style="display:inline-block;margin-top:14px;padding:12px 24px;border-radius:12px;background:#7c5cff;color:#08110a;text-decoration:none;font-weight:700">Register on Playforge →</a>' +
+            '<p style="color:#a4c9d7">Deep Waters is a members-only game. Register once (1 USDC) to unlock all games.</p>' +
+            '<button id="gateRegister" style="display:inline-block;margin-top:14px;padding:12px 24px;border:0;border-radius:12px;background:#7c5cff;color:#08110a;font-weight:700;cursor:pointer">Register · 1 USDC</button>' +
             '</div>';
+          const rb = document.getElementById('gateRegister');
+          if (rb) rb.addEventListener('click', async () => {
+            try { const ok = await ForgeHub.registerMember(); if (ok) location.reload(); }
+            catch(e){ ForgeHub.notify(e.message || String(e), 'error'); }
+          });
           return;
         }
       } catch (e) { /* fall through; forge.js will gate on first payment */ }
