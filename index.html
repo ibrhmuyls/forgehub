@@ -124,6 +124,11 @@
     .new-game-banner .ng-thumb{width:100%;height:90px;}
     .new-game-banner .ng-cta{align-self:flex-end;}
   }
+  .trust-strip{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;padding:22px 18px;border:1px solid var(--line);border-radius:16px;background:var(--panel);backdrop-filter:blur(8px);color:var(--mut);font-size:14px;font-weight:600;}
+  .trust-label{color:var(--mut);font-weight:500;text-transform:uppercase;letter-spacing:.08em;font-size:12px;}
+  .trust-item{display:inline-flex;align-items:center;gap:7px;color:var(--ink);}
+  .trust-item svg{color:var(--acc);}
+  .trust-sep{color:var(--mut);opacity:.5;}
 </style>
 </head>
 <body>
@@ -182,6 +187,37 @@
       <div class="feat"><div class="fi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11.5v1a2 2 0 1 0 2 0v-1M15 11.5h2.5"/></svg></div><h4>Real in-game pays</h4><p>Upgrades, boosts &amp; tickets cost testnet USDC — paid straight from your wallet.</p></div>
       <div class="feat"><div class="fi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3 3-3 3-3-3"/><path d="M14 11a5 5 0 0 0-7 0L4 8l3-3 3 3"/></svg></div><h4>On-chain truth</h4><p>Every payment is a real Arc Testnet transaction. Nothing faked, nothing hidden.</p></div>
       <div class="feat"><div class="fi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div><h4>Built on Arc</h4><p>USDC-native testnet. Connect, play, and verify on the explorer.</p></div>
+    </div>
+  </section>
+
+  <!-- HOW IT WORKS -->
+  <section class="fh-section">
+    <div class="fh-sec-head"><h2>How it works</h2><span class="sub">three steps, fully on-chain</span></div>
+    <div class="feature-grid">
+      <div class="feat"><div class="fi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v6l9 4 9-4V7M7 9.5V14"/></svg></div><h4>Connect your wallet</h4><p>One tap with MetaMask or any Arc wallet. No account, no password — your address is your identity.</p></div>
+      <div class="feat"><div class="fi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11.5v1a2 2 0 1 0 2 0v-1M15 11.5h2.5"/></svg></div><h4>Play the games</h4><p>Five live titles across runner, shooter, fishing, archer and clicker. Scores and runs log to the chain.</p></div>
+      <div class="feat"><div class="fi"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 4H5v2a2 2 0 0 0 2 2M17 4h2v2a2 2 0 0 1-2 2"/></svg></div><h4>Upgrade with USDC</h4><p>Spend testnet USDC on real in-game upgrades and boosts. Every payment is a verified transaction.</p></div>
+    </div>
+  </section>
+
+  <!-- TRUST STRIP -->
+  <section class="fh-section">
+    <div class="trust-strip">
+      <span class="trust-label">Built on</span>
+      <span class="trust-item">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>
+        Arc Testnet
+      </span>
+      <span class="trust-sep">·</span>
+      <span class="trust-item">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/></svg>
+        USDC by Circle
+      </span>
+      <span class="trust-sep">·</span>
+      <span class="trust-item">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 12l2 2 4-4"/><path d="M12 3l7 4v5c0 4-3 7-7 9-4-2-7-5-7-9V7z"/></svg>
+        Verified on ArcScan
+      </span>
     </div>
   </section>
 
