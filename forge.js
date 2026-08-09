@@ -193,6 +193,14 @@ async function connectWallet(){
 }
 function shortAddr(a){ return a ? a.slice(0,6) + "…" + a.slice(-4) : ""; }
 function isConnected(){ return !!userAddress; }
+// Fully reset wallet state (used on disconnect / account-removed).
+function disconnectWallet(){
+  userAddress = null; provider = null; signer = null; NETWORK_OK = false;
+  window.__fhBalCache = null;
+  try { localStorage.removeItem("forgehub.ledger.v1"); localStorage.removeItem("forgehub.profile.v1"); } catch(e){}
+  // Tell the injected wallet (Rabby/MetaMask) to forget this dapp's connection if supported.
+  try { window.ethereum?.request?.({ method: "wallet_revokePermissions", params: [{ eth_accounts: {} }] }).catch(()=>{}); } catch(e){}
+}
 
 // ─── Reads ─────────────────────────────────────────────────
 async function isRegistered(addr){
@@ -465,12 +473,10 @@ function refreshWalletMenu(){
     m.classList.remove("open");
   });
   m.querySelector("#fhDisconnect").addEventListener("click", () => {
-    localStorage.removeItem("forgehub.ledger.v1");
-    localStorage.removeItem("forgehub.profile.v1");
-    userAddress = null; provider = null; signer = null;
-    m.classList.remove("open");
+    disconnectWallet();
     notify("Disconnected.", "info");
     renderNav();
+    emitWalletChange();
   });
 }
 function toggleWalletMenu(){
@@ -536,8 +542,10 @@ function enablePageTransitions(){
   // fade-in on arrival
   document.body.classList.add("fh-entering");
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("fh-entering")));
-  // reset guard if navigation was cancelled/blocked
-  window.addEventListener("pageshow", () => { fhTransitioning = false; });
+  // reset guard if navigation was cancelled/blocked or user hits browser Back/Forward
+  window.addEventListener("pageshow", () => { fhTransitioning = false; document.body.classList.remove("fh-leaving"); });
+  window.addEventListener("popstate", () => { fhTransitioning = false; document.body.classList.remove("fh-leaving", "fh-entering"); });
+  window.addEventListener("hashchange", () => { fhTransitioning = false; });
 }
 function bootForge(){
   ensureStyles();
@@ -554,20 +562,30 @@ function bootForge(){
     window.ethereum.request({ method: "eth_accounts" })
       .then(accs => { if (accs && accs.length) return connectWallet().then(refreshBalance).then(renderNav); })
       .catch(()=>{});
-    window.ethereum.on?.("accountsChanged", (accs) => {
-      if (!accs.length){ userAddress=null; provider=null; signer=null; }
+    // Account switched in wallet (e.g. Rabby) → fully re-sync and broadcast.
+    window.ethereum.on?.("accountsChanged", async (accs) => {
+      try {
+        if (!accs || !accs.length){ disconnectWallet(); }
+        else { await connectWallet(); await refreshBalance(); }
+      } catch(e){ disconnectWallet(); }
       renderNav();
+      emitWalletChange();
     });
-    window.ethereum.on?.("chainChanged", () => location.reload());
+    window.ethereum.on?.("disconnect", () => { disconnectWallet(); renderNav(); emitWalletChange(); });
+    window.ethereum.on?.("chainChanged", () => { connectWallet().then(refreshBalance).then(renderNav).then(emitWalletChange).catch(()=>{}); });
   }
 }
 
-// ─── Expose API ────────────────────────────────────────────
+// ─── Wallet change pub/sub (so pages re-render on connect/switch/disconnect) ──
+const _walletListeners = new Set();
+function onWalletChange(cb){ if (typeof cb === "function") _walletListeners.add(cb); return () => _walletListeners.delete(cb); }
+function emitWalletChange(){ _walletListeners.forEach(cb => { try { cb(userAddress); } catch(e){} }); }
 window.Playforge = window.ForgeHub = {
   USDC_ADDRESS, CONTRACT_ADDRESS, CHAIN_ID, RPC_URL, EXPLORER_URL, MEMBERSHIP_FEE,
   connectWallet, isConnected, shortAddr, isRegistered, hasPaid, getUSDCBalance,
   getMemberStatus, getLocalStats, pay, notify, requireMember, playAllowed, txFlow,
   recordScore, getProfile, getAchievements, getScores, seasonInfo, refreshBalance, renderNav, bootForge,
+  disconnectWallet, onWalletChange, emitWalletChange,
   get address(){ return userAddress; }
 };
 

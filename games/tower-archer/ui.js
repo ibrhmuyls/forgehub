@@ -163,6 +163,24 @@ class GameUI {
 function initApp() {
     window.ui = new GameUI();
     setupUpgradeButtons();
+    enforceAccessGate();
+}
+
+// Block entry for non-members (Arcy is the only free game).
+async function enforceAccessGate() {
+    if (typeof ForgeHub === 'undefined') return;
+    try {
+        const allowed = await ForgeHub.playAllowed('tower-archer');
+        if (allowed) return;
+        const start = document.getElementById('start-screen');
+        const wrap = document.getElementById('app');
+        if (start) start.innerHTML =
+            '<div style="text-align:center;padding:40px;color:#e8ecff">' +
+            '<h2>Join Playforge to play</h2>' +
+            '<p style="opacity:0.7">Tower Archer is a members-only game. Connect a wallet and register (1 USDC) to play.</p>' +
+            '<a href="../../index.html" style="display:inline-block;margin-top:14px;padding:12px 24px;border-radius:999px;background:linear-gradient(90deg,#7c5cff,#b18cff);color:#08110a;text-decoration:none;font-weight:600">Register on Playforge →</a>' +
+            '</div>';
+    } catch (e) { /* fall through; start button will gate again */ }
 }
 
 if (document.readyState === 'loading') {

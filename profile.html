@@ -138,6 +138,8 @@
   // re-render after wallet connect (nav auto-renders)
   const _r = ForgeHub.renderNav;
   ForgeHub.renderNav = function(){ _r(); render(); };
+  // re-render on any wallet switch / disconnect / connect
+  ForgeHub.onWalletChange(() => render());
 </script>
 </body>
 </html>
