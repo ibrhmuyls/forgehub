@@ -10,12 +10,12 @@
 <main class="fh-main">
   <section class="fh-section">
     <div class="page-head">
-      <h1>⚙ Settings</h1>
+      <h1><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-right:8px"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Settings</h1>
       <div class="sub">Wallet & local data.</div>
     </div>
     <div class="grid-2">
       <div class="panel">
-        <h3>🌐 Network</h3>
+        <h3><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Network</h3>
         <div class="pt-row"><span class="k">Chain</span><span class="v">Arc Testnet</span></div>
         <div class="pt-row"><span class="k">Chain ID</span><span class="v" style="font-family:ui-monospace,monospace">5042002</span></div>
         <div class="pt-row"><span class="k">RPC</span><span class="v">rpc.testnet.arc.network</span></div>
@@ -24,12 +24,12 @@
         <a class="btn ghost sm" style="margin-top:12px" href="https://testnet.arcscan.app/address/0x7796Ca82c176845f4b89e251B832DbB41752C53C" target="_blank" rel="noopener">View contract ↗</a>
       </div>
       <div class="panel">
-        <h3>👛 Wallet</h3>
+        <h3><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v6l9 4 9-4V7M7 9.5V14"/></svg>Wallet</h3>
         <div id="walletBox"><div class="skel" style="height:80px"></div></div>
       </div>
     </div>
     <div class="panel" style="margin-top:18px">
-      <h3>🧹 Local data</h3>
+      <h3><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M3 6h18M8 6V4h8v2M6 6v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V6M10 11l4 4M14 11l-4 4"/></svg>Local data</h3>
       <p style="color:var(--mut);font-size:13px;margin-bottom:14px">Your profile, scores and spend history are cached in this browser from real on-chain transactions. On-chain records are permanent and cannot be changed. Resetting only clears this device's local view.</p>
       <button class="btn danger" id="resetBtn">Clear local profile &amp; history</button>
     </div>
@@ -41,7 +41,7 @@
   function renderWallet(){
     const el = document.getElementById("walletBox");
     if (!ForgeHub.isConnected()){
-      el.innerHTML = '<div class="pt-empty">No wallet connected.</div><button class="btn primary" id="sConnect" style="margin-top:10px">⚡ Connect Wallet</button>';
+      el.innerHTML = '<div class="pt-empty">No wallet connected.</div><button class="btn primary" id="sConnect" style="margin-top:10px"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>Connect Wallet</button>';
       document.getElementById("sConnect")?.addEventListener("click", async ()=>{ try{await ForgeHub.connectWallet();ForgeHub.refreshBalance();ForgeHub.renderNav();renderWallet();}catch(e){ForgeHub.notify(e.message,"error");} });
       return;
     }
@@ -49,7 +49,7 @@
       <div class="pt-row"><span class="k">Address</span><span class="v" style="font-family:ui-monospace,monospace">${ForgeHub.shortAddr(ForgeHub.address)}</span></div>
       <div class="pt-row"><span class="k">Balance</span><span class="v cy">${window.__fhBalCache||"—"} USDC</span></div>
       <div style="margin-top:12px;display:flex;gap:10px">
-        <button class="btn ghost sm" id="switchBtn">🔄 Switch</button>
+        <button class="btn ghost sm" id="switchBtn"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>Switch</button>
         <button class="btn danger sm" id="discBtn">⏏ Disconnect</button>
       </div>`;
     document.getElementById("switchBtn").addEventListener("click", async ()=>{ try{await window.ethereum.request({method:"eth_requestAccounts"});}catch(e){} });

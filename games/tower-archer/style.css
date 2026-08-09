@@ -13,7 +13,7 @@
   --acc2: #3ddc97;
   --acc-grad: linear-gradient(135deg, #7c5cff, #a06bff);
   --acc-grad2: linear-gradient(135deg, #3ddc97, #7c5cff);
-  --danger: #ff4d4d;
+  --danger: #ff6b8a;
   --success: #34d399;
   --glass: rgba(17, 26, 43, 0.78);
 }
@@ -74,9 +74,9 @@ body{display:flex;flex-direction:column;height:100%;overflow:hidden}
 .btn-secondary { background: var(--panel-2); }
 .btn-large { padding: 15px 26px; font-size: 16px; border-radius: 14px; }
 .btn-small { padding: 7px 12px; font-size: 12px; border-radius: 9px; }
-.btn-special { background: linear-gradient(135deg, #ff4d4d, #c026d3); border: 0; color: #fff; box-shadow: 0 6px 18px rgba(192,38,211,.35); }
+.btn-special { background: linear-gradient(135deg, #7c5cff, #3ddc97); border: 0; color: #08110a; box-shadow: 0 6px 18px rgba(124,92,255,.35); }
 .btn-energy { background: var(--acc-grad2); border: 0; color: #06121f; }
-.btn-level { background: linear-gradient(135deg, #6366f1, #a855f7); border: 0; color: #fff; }
+.btn-level { background: linear-gradient(135deg, #7c5cff, #3ddc97); border: 0; color: #08110a; }
 
 /* Upgrade buttons */
 .btn-upgrade {

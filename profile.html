@@ -11,10 +11,10 @@
   <section class="fh-section">
     <div class="page-head-row">
       <div class="page-head">
-        <h1>👤 Player Profile</h1>
+        <h1><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-right:8px"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>Player Profile</h1>
         <div class="sub">Your on-chain gaming identity across every Playforge game.</div>
       </div>
-      <a class="btn ghost sm" href="settings.html">⚙ Settings</a>
+      <a class="btn ghost sm" href="settings.html"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Settings</a>
     </div>
 
     <div class="grid-2">
@@ -26,11 +26,11 @@
       <!-- Progress + rank -->
       <div class="stack">
         <div class="panel">
-          <h3>📈 Level &amp; Experience</h3>
+          <h3><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M4 19V5M4 19h16M8 16l3-4 3 2 4-6"/></svg>Level &amp; Experience</h3>
           <div id="levelBox"><div class="skel" style="height:90px"></div></div>
         </div>
         <div class="panel">
-          <h3>🔥 Daily streak</h3>
+          <h3><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M12 3c2 3 4 4 4 8a4 4 0 0 1-8 0c0-1 .5-2 1-3"/><path d="M12 3v3M9 21h6"/></svg>Daily streak</h3>
           <div id="streakBox"><div class="skel" style="height:60px"></div></div>
         </div>
       </div>
@@ -38,22 +38,22 @@
 
     <div class="grid-2" style="margin-top:18px">
       <div class="panel">
-        <h3>⚒ Owned upgrades</h3>
+        <h3><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v6l9 4 9-4V7M7 9.5V14"/></svg>Owned upgrades</h3>
         <div id="upgradesBox"><div class="skel" style="height:80px"></div></div>
       </div>
       <div class="panel">
-        <h3>🏆 Highest scores</h3>
+        <h3><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 4H5v2a2 2 0 0 0 2 2M17 4h2v2a2 2 0 0 1-2 2"/></svg>Highest scores</h3>
         <div id="scoresBox"><div class="skel" style="height:80px"></div></div>
       </div>
     </div>
 
     <div class="panel" style="margin-top:18px">
-      <h3>🧾 Transaction history</h3>
+      <h3><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M4 5h16v12H7l-3 3V5z"/><path d="M8 9h8M8 12h5"/></svg>Transaction history</h3>
       <div id="txBox"><div class="skel" style="height:120px"></div></div>
     </div>
 
     <div class="panel" style="margin-top:18px">
-      <h3>🎯 Achievements</h3>
+      <h3><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Achievements</h3>
       <div class="ach-grid" id="achGrid"></div>
     </div>
   </section>
@@ -70,15 +70,15 @@
     // Identity
     document.getElementById("idCard").innerHTML = connected
       ? `<div style="display:flex;align-items:center;gap:14px">
-           <div class="avatar" style="width:54px;height:54px;font-size:28px">🎮</div>
+           <div class="avatar" style="width:54px;height:54px"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M6 12h4M8 10v4M15 11.5v1a2 2 0 1 0 2 0v-1M15 11.5h2.5"/></svg></div>
            <div>
              <div style="font-size:18px;font-weight:800">Player ${ForgeHub.shortAddr(ForgeHub.address).slice(2,6).toUpperCase()}</div>
              <div style="font-family:ui-monospace,monospace;color:var(--mut)">${ForgeHub.shortAddr(ForgeHub.address)}</div>
-             <div style="margin-top:6px">${member?'<span class="pill ok">⚒ Member</span>':'<span class="pill">Not a member yet</span>'} <span class="pill acc">Arc Testnet</span></div>
+             <div style="margin-top:6px">${member?'<span class="pill ok"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v6l9 4 9-4V7M7 9.5V14"/></svg>Member</span>':'<span class="pill">Not a member yet</span>'} <span class="pill acc">Arc Testnet</span></div>
            </div>
          </div>
          <div style="margin-top:14px"><a class="btn ghost sm" href="${ForgeHub.EXPLORER_URL}/address/${ForgeHub.address}" target="_blank" rel="noopener">View on ArcScan ↗</a></div>`
-      : `<div class="empty"><div class="em">👤</div>Connect your wallet to view your full profile.<br><br><button class="btn primary" id="pConnect">⚡ Connect Wallet</button></div>`;
+      : `<div class="empty"><div class="em"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div>Connect your wallet to view your full profile.<br><br><button class="btn primary" id="pConnect"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>Connect Wallet</button></div>`;
 
     if (!connected){
       document.getElementById("statTiles").innerHTML = "";
@@ -109,7 +109,7 @@
 
     // Streak (distinct days with activity)
     const days = new Set((stats.txs||[]).map(t => new Date(t.t).toDateString()));
-    document.getElementById("streakBox").innerHTML = `<div style="font-size:30px;font-weight:800" class="grad-text">${days.size} 🔥</div><div style="color:var(--mut);font-size:13px;margin-top:6px">active day(s) with on-chain activity</div>`;
+    document.getElementById("streakBox").innerHTML = `<div style="font-size:30px;font-weight:800" class="grad-text">${days.size}</div><div style="color:var(--mut);font-size:13px;margin-top:6px">active day(s) with on-chain activity</div>`;
 
     // Upgrades owned (from ledger txs, real)
     const owned = (stats.txs||[]).filter(t=>t.amountUSDC>0).map(t=>`${t.itemId} <span style="color:var(--mut2)">· ${t.gameId}</span>`);
@@ -120,7 +120,7 @@
 
     // Highest scores
     const scores = ForgeHub.getScores().filter(s=>s.addr===ForgeHub.address).sort((a,b)=>b.score-a.score).slice(0,5);
-    const NAMES = { "star-catcher":"⭐ Star Catcher","forge-clicker":"🔨 Forge Clicker","tower-archer":"🏹 Tower Archer","derin-sular":"🎣 Deep Waters" };
+    const NAMES = { "star-catcher":"Star Catcher","forge-clicker":"Forge Clicker","tower-archer":"Tower Archer","derin-sular":"Deep Waters" };
     document.getElementById("scoresBox").innerHTML = scores.length
       ? scores.map(s=>`<div class="pt-row"><span class="k">${NAMES[s.gameId]||s.gameId}</span><span class="v">${s.score}</span></div>`).join("")
       : '<div class="pt-empty">No scores recorded yet.</div>';
