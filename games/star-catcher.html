@@ -152,6 +152,17 @@
 <script>
 (async function () {
   "use strict";
+  // Wait until the Playforge shell (forge.js) has booted, so ForgeHub is defined.
+  // Without this, a slow-loading forge.js makes `ForgeHub.address` throw and the
+  // whole game script dies — leaving only the empty shell on screen.
+  if (window.ForgeHub && window.ForgeHub.whenReady) {
+    try { await window.ForgeHub.whenReady; } catch (e) {}
+  } else {
+    // forge.js not yet present — poll briefly (covers race where this script runs first)
+    let tries = 0;
+    while (!window.ForgeHub && tries++ < 100) { await new Promise(r => setTimeout(r, 20)); }
+    if (window.ForgeHub && window.ForgeHub.whenReady) { try { await window.ForgeHub.whenReady; } catch (e) {} }
+  }
   const canvas = document.getElementById("game");
   const ctx = canvas.getContext("2d");
   const startScreen = document.getElementById("startScreen");

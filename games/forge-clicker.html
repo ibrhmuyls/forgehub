@@ -114,6 +114,9 @@
   const CRIT_CHANCE = 0.25, CRIT_MULT = 10, AUTO_RATE = 2;
 
   async function init() {
+    // Wait until the Playforge shell (forge.js) has booted, so ForgeHub is defined.
+    if (window.ForgeHub && window.ForgeHub.whenReady) { try { await window.ForgeHub.whenReady; } catch (e) {} }
+    else { let t = 0; while (!window.ForgeHub && t++ < 100) await new Promise(r => setTimeout(r, 20)); if (window.ForgeHub && window.ForgeHub.whenReady) { try { await window.ForgeHub.whenReady; } catch (e) {} } }
     if (window.ethereum) {
       try { const a = await window.ethereum.request({method:"eth_accounts"}); if (a.length) await ForgeHub.connectWallet(); } catch {}
     }
