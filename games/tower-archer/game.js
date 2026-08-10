@@ -50,6 +50,40 @@ class TowerArcherGame {
         this.resize();
         this.setupInput();
         window.addEventListener('resize', () => this.resize());
+
+        // ─── Wallet switch guard ───
+        // If the player swaps accounts mid-game, freeze the simulation and show a
+        // warning overlay instead of silently continuing with a stale address.
+        this._activeAddr = (window.ForgeHub && window.ForgeHub.address) || null;
+        if (window.ForgeHub && window.ForgeHub.onWalletChange) {
+            window.ForgeHub.onWalletChange((newAddr) => {
+                if (!this._activeAddr) { this._activeAddr = newAddr; return; }
+                if (newAddr && newAddr.toLowerCase() !== this._activeAddr.toLowerCase() && this.running && !this.gameOver) {
+                    this.paused = true;
+                    this.showWalletSwitchOverlay(newAddr);
+                }
+            });
+        }
+    }
+
+    showWalletSwitchOverlay(newAddr) {
+        if (document.getElementById('walletSwitchOverlay')) return;
+        const ov = document.createElement('div');
+        ov.id = 'walletSwitchOverlay';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(5,8,14,.82);backdrop-filter:blur(6px);text-align:center;color:#e8ecff;padding:24px';
+        ov.innerHTML = '<div style="max-width:360px"><div style="font-size:40px;margin-bottom:10px">🔄</div>' +
+            '<h2 style="margin:0 0 8px">Wallet switched</h2>' +
+            '<p style="opacity:.75;font-size:14px;line-height:1.5">Your wallet changed to <code style="color:#7c5cff">' + (newAddr ? window.ForgeHub.shortAddr(newAddr) : 'a different account') + '</code>. ' +
+            'Your game is paused to keep your progress safe.</p>' +
+            '<button id="switchResume" style="margin-top:16px;padding:11px 22px;border:0;border-radius:12px;background:linear-gradient(90deg,#7c5cff,#b18cff);color:#08110a;font-weight:700;cursor:pointer">Continue with new wallet</button></div>';
+        document.body.appendChild(ov);
+        ov.querySelector('#switchResume').addEventListener('click', () => {
+            this._activeAddr = (window.ForgeHub.address) || newAddr;
+            ov.remove();
+            this.paused = false;
+            this.lastTime = performance.now();
+            window.ForgeHub && window.ForgeHub.notify('Resumed with ' + (window.ForgeHub.address ? window.ForgeHub.shortAddr(window.ForgeHub.address) : 'new wallet'), 'info');
+        });
     }
 
     resize() {

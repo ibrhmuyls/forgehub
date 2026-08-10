@@ -147,7 +147,39 @@
       } catch (e) { /* fall through; forge.js will gate on first payment */ }
     }
 
-    function save(){localStorage.setItem(saveKey,JSON.stringify(game));}
+    // ─── Wallet switch guard: if the player swaps accounts mid-game, freeze + warn
+    // (don't wipe progress — just pause until they resolve it). ───
+    let _activeAddr = ForgeHub.address || null;
+    const _wrap = document.querySelector('.app');
+    function showSwitchOverlay(newAddr){
+      if (document.getElementById('walletSwitchOverlay')) return;
+      const ov = document.createElement('div');
+      ov.id = 'walletSwitchOverlay';
+      ov.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(4,12,24,.82);backdrop-filter:blur(6px);text-align:center;color:#eaf7ff;padding:24px';
+      ov.innerHTML = '<div style="max-width:360px"><div style="font-size:40px;margin-bottom:10px">🔄</div>' +
+        '<h2 style="margin:0 0 8px">Wallet switched</h2>' +
+        '<p style="opacity:.75;font-size:14px;line-height:1.5">Your wallet changed to <code style="color:#7c5cff">' + (newAddr ? ForgeHub.shortAddr(newAddr) : 'a different account') + '</code>. ' +
+        'Your game is paused to keep your progress safe. Reconnect with the original wallet or continue with the new one.</p>' +
+        '<button id="switchResume" style="margin-top:16px;padding:11px 22px;border:0;border-radius:12px;background:linear-gradient(90deg,#7c5cff,#3ddc97);color:#08110a;font-weight:700;cursor:pointer">Continue with new wallet</button></div>';
+      document.body.appendChild(ov);
+      const btn = ov.querySelector('#switchResume');
+      btn.addEventListener('click', () => {
+        _activeAddr = ForgeHub.address || newAddr;
+        ov.remove();
+        paused = false;
+        last = performance.now();
+        notify('Resumed with ' + (ForgeHub.address ? ForgeHub.shortAddr(ForgeHub.address) : 'new wallet'), 'info');
+      });
+    }
+    if (ForgeHub.onWalletChange){
+      ForgeHub.onWalletChange((newAddr) => {
+        if (!_activeAddr) { _activeAddr = newAddr; return; }
+        if (newAddr && newAddr.toLowerCase() !== _activeAddr.toLowerCase()){
+          paused = true;
+          showSwitchOverlay(newAddr);
+        }
+      });
+    }
     function clamp(v,a,b){return Math.max(a,Math.min(b,v));} function lerp(a,b,t){return a+(b-a)*t;} function rand(a,b){return a+Math.random()*(b-a);} function pick(a){return a[Math.floor(Math.random()*a.length)];}
     function fmt(n){return new Intl.NumberFormat('en-US').format(Math.round(n));} function kg(n){return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' kg';}
     function rarityLabel(r){return ({common:'Common',uncommon:'Uncommon',rare:'Rare',epic:'Epic',legendary:'Legendary'})[r];}

@@ -160,9 +160,10 @@ function escapeHtml(s){ return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;",
 
 // ─── Wallet ────────────────────────────────────────────────
 async function connectWallet(){
-  if (!window.ethereum) throw new Error("No browser wallet found. Install MetaMask.");
-  await window.ethereum.request({ method: "eth_requestAccounts" });
-  provider = new ethers.BrowserProvider(window.ethereum);
+  const eth = window.ethereum || window.rabby || window.web3?.currentProvider;
+  if (!eth) throw new Error("No browser wallet found. Install MetaMask or Rabby.");
+  await eth.request({ method: "eth_requestAccounts" });
+  provider = new ethers.BrowserProvider(eth);
   signer = await provider.getSigner();
   userAddress = await signer.getAddress();
   const net = await provider.getNetwork();
@@ -365,6 +366,14 @@ async function playAllowed(gameId){
 // Backwards-compatible alias used by older game entry points.
 async function requireMember(gameId){
   return playAllowed(gameId || "");
+}
+
+// Watch for wallet/account switches during gameplay. Calls cb(newAddr) whenever the
+// active account changes (or disconnects). Games use this to pause + warn instead of
+// silently continuing with a stale address.
+function watchWalletSwitch(cb){
+  if (typeof cb !== "function") return () => {};
+  return onWalletChange((addr) => { try { cb(addr); } catch(e){} });
 }
 
 // ─── Record a free score (no chain) — used by games for leaderboard ----------
@@ -587,12 +596,13 @@ function bootForge(){
     if (!/4001|User rejected|No browser wallet/i.test(m)) console.warn("Playforge unhandled:", m.slice(0,120));
     e.preventDefault && e.preventDefault();
   });
-  if (window.ethereum){
-    window.ethereum.request({ method: "eth_accounts" })
+  const eth = window.ethereum || window.rabby || window.web3?.currentProvider;
+  if (eth){
+    eth.request({ method: "eth_accounts" })
       .then(accs => { if (accs && accs.length) return connectWallet().then(refreshBalance).then(renderNav); })
       .catch(()=>{});
     // Account switched in wallet (e.g. Rabby) → fully re-sync and broadcast.
-    window.ethereum.on?.("accountsChanged", async (accs) => {
+    eth.on?.("accountsChanged", async (accs) => {
       try {
         if (!accs || !accs.length){ disconnectWallet(); }
         else { await connectWallet(); await refreshBalance(); }
@@ -600,8 +610,8 @@ function bootForge(){
       renderNav();
       emitWalletChange();
     });
-    window.ethereum.on?.("disconnect", () => { disconnectWallet(); renderNav(); emitWalletChange(); });
-    window.ethereum.on?.("chainChanged", () => { connectWallet().then(refreshBalance).then(renderNav).then(emitWalletChange).catch(()=>{}); });
+    eth.on?.("disconnect", () => { disconnectWallet(); renderNav(); emitWalletChange(); });
+    eth.on?.("chainChanged", () => { connectWallet().then(refreshBalance).then(renderNav).then(emitWalletChange).catch(()=>{}); });
   }
 }
 
@@ -613,7 +623,7 @@ window.Playforge = window.ForgeHub = {
   USDC_ADDRESS, CONTRACT_ADDRESS, CHAIN_ID, RPC_URL, EXPLORER_URL, MEMBERSHIP_FEE,
   connectWallet, isConnected, shortAddr, isRegistered, hasPaid, getUSDCBalance,
   getMemberStatus, getLocalStats, pay, notify, requireMember, playAllowed, txFlow,
-  registerMember, recordScore, getProfile, getAchievements, getScores, seasonInfo, refreshBalance, renderNav, bootForge,
+  registerMember, watchWalletSwitch, recordScore, getProfile, getAchievements, getScores, seasonInfo, refreshBalance, renderNav, bootForge,
   disconnectWallet, onWalletChange, emitWalletChange,
   get address(){ return userAddress; }
 };

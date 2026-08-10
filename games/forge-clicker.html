@@ -120,12 +120,14 @@
     if (!ForgeHub.address) { showGate("Connect your wallet to forge."); return; }
     const allowed = await ForgeHub.playAllowed("forge-clicker");
     if (!allowed) {
-      showGate("You are not a Playforge member yet. <button id='gateRegister' style='color:var(--acc2);background:none;border:1px solid var(--acc2);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700'>Register · 1 USDC</button>");
+      showGate("You are not a Playforge member yet. <button id='gateRegister' style='color:var(--acc2);background:none;border:1px solid var(--acc2);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700'>Register · 1 USDC</button><div id='gateMsg' style='color:#ff7590;font-size:13px;margin-top:10px;min-height:16px'></div>");
       const rb = document.getElementById("gateRegister");
       if (rb) rb.addEventListener("click", async () => {
         if (rb.disabled) return;
         rb.disabled = true;
         const orig = rb.textContent;
+        const gm = document.getElementById("gateMsg");
+        if (gm) gm.textContent = "";
         try {
           const ok = await ForgeHub.registerMember((stage) => {
             const map = { connect:'Connecting…', approve:'Approving…', register:'Confirm in wallet…', confirm:'Registering…', done:'✓ Member!', member:'✓ Already a member', error:orig };
@@ -134,9 +136,42 @@
           if (ok === 'member'){ ForgeHub.notify("You're already a Playforge member — go play!", "info"); rb.disabled = false; rb.textContent = orig; }
           else if (ok){ location.reload(); }
           else { rb.disabled = false; rb.textContent = orig; }
-        } catch(e){ ForgeHub.notify(e.message || String(e), "error"); rb.disabled = false; rb.textContent = orig; }
+        } catch(e){
+          const m = (e && e.message) ? e.message : String(e);
+          const gm2 = document.getElementById("gateMsg");
+          if (gm2) gm2.textContent = m.slice(0, 90);
+          ForgeHub.notify(m.slice(0, 80), "error");
+          rb.disabled = false; rb.textContent = orig;
+        }
       });
       return;
+    }
+
+    // ─── Wallet switch guard ───
+    let _fcAddr = ForgeHub.address || null;
+    if (ForgeHub.onWalletChange){
+      ForgeHub.onWalletChange((newAddr) => {
+        if (!_fcAddr) { _fcAddr = newAddr; return; }
+        if (newAddr && newAddr.toLowerCase() !== _fcAddr.toLowerCase() && stageActive){
+          stageActive = false;
+          if (document.getElementById('walletSwitchOverlay')) return;
+          const ov = document.createElement('div');
+          ov.id = 'walletSwitchOverlay';
+          ov.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(7,12,20,.82);backdrop-filter:blur(6px);text-align:center;color:#e8ecff;padding:24px';
+          ov.innerHTML = '<div style="max-width:360px"><div style="font-size:40px;margin-bottom:10px">🔄</div>' +
+            '<h2 style="margin:0 0 8px">Wallet switched</h2>' +
+            '<p style="opacity:.75;font-size:14px;line-height:1.5">Your wallet changed to <code style="color:#7c5cff">' + (newAddr ? ForgeHub.shortAddr(newAddr) : 'a different account') + '</code>. ' +
+            'Your game is paused to keep your progress safe.</p>' +
+            '<button id="switchResume" style="margin-top:16px;padding:11px 22px;border:0;border-radius:12px;background:linear-gradient(90deg,#7c5cff,#3ddc97);color:#08110a;font-weight:700;cursor:pointer">Continue with new wallet</button></div>';
+          document.body.appendChild(ov);
+          ov.querySelector('#switchResume').addEventListener('click', () => {
+            _fcAddr = ForgeHub.address || newAddr;
+            ov.remove();
+            stageActive = true;
+            ForgeHub.notify('Resumed with ' + (ForgeHub.address ? ForgeHub.shortAddr(ForgeHub.address) : 'new wallet'), 'info');
+          });
+        }
+      });
     }
     $("play").hidden = false;
 

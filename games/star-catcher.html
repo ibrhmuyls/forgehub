@@ -146,29 +146,67 @@
       const allowed = await ForgeHub.playAllowed("star-catcher");
       if (!allowed) {
         document.getElementById("wrap").innerHTML =
-          '<div style="text-align:center;padding:40px;color:#e8ecff">' +
+          '<div id="gateBox" style="text-align:center;padding:40px;color:#e8ecff">' +
           "<h2>Join Playforge to play</h2>" +
           '<p style="opacity:0.7">Star Catcher is a members-only game. Register once (1 USDC) to unlock all games.</p>' +
           '<button id="gateRegister" style="display:inline-block;margin-top:14px;padding:12px 24px;border:0;border-radius:999px;background:linear-gradient(90deg,#7c5cff,#b18cff);color:#08110a;font-weight:600;cursor:pointer">Register · 1 USDC</button>' +
+          '<div id="gateMsg" style="margin-top:14px;min-height:18px;font-size:13px;color:#ff7590"></div>' +
           "</div>";
         const rb = document.getElementById('gateRegister');
+        const msg = document.getElementById('gateMsg');
         if (rb) rb.addEventListener('click', async () => {
           if (rb.disabled) return;
           rb.disabled = true;
           const orig = rb.textContent;
+          if (msg) msg.textContent = '';
           try {
             const ok = await ForgeHub.registerMember((stage) => {
               const map = { connect:'Connecting…', approve:'Approving…', register:'Confirm in wallet…', confirm:'Registering…', done:'✓ Member!', member:'✓ Already a member', error:orig };
               if (map[stage]) rb.textContent = (stage==='done'||stage==='member') ? map[stage] : '⏳ ' + map[stage];
             });
-            if (ok === 'member'){ ForgeHub.notify("You're already a Playforge member — go play!", "info"); rb.disabled = false; rb.textContent = orig; }
+            if (ok === 'member'){ if (msg) msg.textContent = ''; ForgeHub.notify("You're already a Playforge member — go play!", "info"); rb.disabled = false; rb.textContent = orig; }
             else if (ok){ location.reload(); }
             else { rb.disabled = false; rb.textContent = orig; }
-          } catch(e){ ForgeHub.notify(e.message || String(e), 'error'); rb.disabled = false; rb.textContent = orig; }
+          } catch(e){
+            const m = (e && e.message) ? e.message : String(e);
+            if (msg) msg.textContent = m.slice(0, 90);
+            ForgeHub.notify(m.slice(0, 80), 'error');
+            rb.disabled = false; rb.textContent = orig;
+          }
         });
         return;
       }
     } catch (e) { /* fall through; forge.js will gate on first payment */ }
+  }
+
+  // ─── Wallet switch guard: freeze + warn if account changes mid-game ───
+  let _scAddr = ForgeHub.address || null;
+  function showSCSwitchOverlay(newAddr){
+    if (document.getElementById('walletSwitchOverlay')) return;
+    const ov = document.createElement('div');
+    ov.id = 'walletSwitchOverlay';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(6,10,24,.82);backdrop-filter:blur(6px);text-align:center;color:#e8ecff;padding:24px';
+    ov.innerHTML = '<div style="max-width:360px"><div style="font-size:40px;margin-bottom:10px">🔄</div>' +
+      '<h2 style="margin:0 0 8px">Wallet switched</h2>' +
+      '<p style="opacity:.75;font-size:14px;line-height:1.5">Your wallet changed to <code style="color:#7c5cff">' + (newAddr ? ForgeHub.shortAddr(newAddr) : 'a different account') + '</code>. ' +
+      'Your game is paused to keep your progress safe.</p>' +
+      '<button id="switchResume" style="margin-top:16px;padding:11px 22px;border:0;border-radius:12px;background:linear-gradient(90deg,#7c5cff,#b18cff);color:#08110a;font-weight:700;cursor:pointer">Continue with new wallet</button></div>';
+    document.body.appendChild(ov);
+    ov.querySelector('#switchResume').addEventListener('click', () => {
+      _scAddr = ForgeHub.address || newAddr;
+      ov.remove();
+      if (state === STATE.MENU) { state = STATE.PLAY; lastTime = performance.now(); requestAnimationFrame(loop); }
+      ForgeHub.notify('Resumed with ' + (ForgeHub.address ? ForgeHub.shortAddr(ForgeHub.address) : 'new wallet'), 'info');
+    });
+  }
+  if (ForgeHub.onWalletChange){
+    ForgeHub.onWalletChange((newAddr) => {
+      if (!_scAddr) { _scAddr = newAddr; return; }
+      if (newAddr && newAddr.toLowerCase() !== _scAddr.toLowerCase() && state === STATE.PLAY){
+        state = STATE.MENU;   // freeze the loop
+        showSCSwitchOverlay(newAddr);
+      }
+    });
   }
 
   let W = 0, H = 0, DPR = 1;
