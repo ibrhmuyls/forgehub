@@ -699,6 +699,7 @@ function emitWalletChange(){ _walletListeners.forEach(cb => { try { cb(userAddre
 let _forgeReadyResolve; const whenReady = new Promise(r => { _forgeReadyResolve = r; });
 window.Playforge = window.ForgeHub = {
   USDC_ADDRESS, CONTRACT_ADDRESS, CHAIN_ID, RPC_URL, EXPLORER_URL, MEMBERSHIP_FEE,
+  FORGE_ABI, ERC20_ABI,
   connectWallet, isConnected, shortAddr, isRegistered, hasPaid, getUSDCBalance,
   getMemberStatus, getLocalStats, pay, notify, requireMember, playAllowed, txFlow,
   registerMember, watchWalletSwitch, friendlyError, recordScore, getProfile, getAchievements, getScores, seasonInfo, refreshBalance, renderNav, bootForge, whenReady, syncAllPrices, PRICES,
