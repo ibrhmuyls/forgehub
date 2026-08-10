@@ -2,67 +2,269 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#061a2a">
   <title>Deep Waters: Fishing</title>
   <style>
     :root { --ink:#eaf7ff; --muted:#a4c9d7; --sea:#061a2a; --panel:rgba(7,17,30,.74); --line:rgba(124,92,255,.22); --gold:#ffd469; --aqua:#64e3ef; --danger:#ff7590; --green:#72e2a2; --accent:#7c5cff; --accent2:#3ddc97; }
-    html{height:100%}
-    *{box-sizing:border-box} html,body{display:flex;flex-direction:column;height:100%;margin:0;background:#04101e;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
-    button{font:inherit;color:inherit;cursor:pointer} button:focus-visible{outline:3px solid #fff;outline-offset:2px} .app{width:100vw;height:100vh;padding:0;position:relative;flex:1 1 auto;min-height:0;overflow:hidden;display:grid;grid-template-rows:auto auto 1fr auto}
-    .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 18px;background:linear-gradient(180deg,rgba(7,17,30,.9),transparent)}
-    .brand{display:flex;align-items:center;gap:11px;white-space:nowrap}.brand-mark{width:42px;height:42px;border-radius:14px;background:linear-gradient(135deg,#23bfd3,#15588d);display:grid;place-items:center;font-size:24px;box-shadow:0 0 26px #1fc9e466}.brand h1{font-family:Georgia,serif;font-size:20px;margin:0;letter-spacing:.4px}.brand small{display:block;color:var(--aqua);font-size:10px;letter-spacing:2px;text-transform:uppercase;margin-top:2px}.top-actions{display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end}.icon-btn,.pill{border:1px solid var(--line);background:rgba(9,44,66,.68);border-radius:11px;min-height:36px;padding:7px 10px;transition:.18s transform,.18s background}.icon-btn:hover,.pill:hover{background:#17627a;transform:translateY(-1px)}
-    .hud{display:grid;grid-template-columns:1.3fr 1fr 1fr 1fr 1fr;gap:9px;padding:0 18px;margin-bottom:0}
-    .stat{background:var(--panel);border:1px solid var(--line);border-radius:0 0 14px 14px;padding:9px 12px;min-height:52px;backdrop-filter:blur(8px);border-top:0}
-    .stat-label{color:var(--muted);font-size:10px;letter-spacing:1.1px;text-transform:uppercase}.stat-value{font-size:18px;font-weight:800;margin-top:3px}.level-line{display:flex;justify-content:space-between;align-items:center;font-weight:750}.xp-track,.tension-track{height:5px;border-radius:8px;background:#10384d;overflow:hidden;margin-top:5px}.xp-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s}.weather-value{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.trophy{color:var(--gold)}
-    .game-shell{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:0;padding:14px 18px 0}
-    .world{position:relative;min-height:0;height:100%;overflow:hidden;border-radius:19px;border:1px solid var(--line);background:#092940;box-shadow:0 20px 60px #0008;isolation:isolate}
-    .world canvas{display:block;width:100%;height:100%;cursor:crosshair}.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,#00132156 100%);z-index:3}.watermark{position:absolute;right:17px;top:14px;text-align:right;text-shadow:0 2px 5px #001020;pointer-events:none;z-index:4}.watermark strong{font-family:Georgia,serif;font-size:18px}.watermark span{display:block;color:#c3eafb;font-size:11px;margin-top:2px}.zone-chip{position:absolute;left:13px;top:13px;background:#031927aa;border:1px solid #c2f4ff42;border-radius:12px;padding:8px 10px;font-size:12px;z-index:5}.event-banner{position:absolute;left:50%;top:16%;transform:translateX(-50%) translateY(-12px);background:#071a2ddd;border:1px solid #c9f8ff73;padding:11px 18px;border-radius:14px;text-align:center;font-weight:800;pointer-events:none;opacity:0;transition:.2s;z-index:10;box-shadow:0 8px 30px #0008}.event-banner.show{opacity:1;transform:translateX(-50%) translateY(0)}.event-banner b{color:var(--gold);display:block;font-size:12px;letter-spacing:1px;text-transform:uppercase;margin-top:2px}.cast-hint{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);z-index:5;background:#041723bc;border:1px solid #c1f5ff3d;border-radius:14px;padding:8px 14px;font-size:12px;white-space:nowrap;pointer-events:none}.cast-hint kbd{background:var(--accent);border-radius:4px;padding:1px 5px;font-weight:700;font-family:inherit}
-    .side{display:flex;flex-direction:column;gap:10px;min-width:0;min-height:0;overflow-y:auto;padding-right:2px}
-    .panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;backdrop-filter:blur(10px)}
-    .panel-title{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:13px;margin-bottom:9px}.panel-title span{color:var(--muted);font-size:10px;letter-spacing:1px;text-transform:uppercase}
-    .gear{display:grid;grid-template-columns:1fr 1fr;gap:7px}.gear button,.bait-btn,.zone-btn{border:1px solid #c3efff28;background:#0b334a;border-radius:10px;padding:9px;text-align:left;transition:.16s}.gear button:hover,.bait-btn:hover,.zone-btn:hover{background:#155a73}.gear button.active,.bait-btn.active,.zone-btn.active{border-color:var(--accent2);background:#126279}.gear strong{display:block;font-size:12px}.gear small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.bait-row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.bait-btn{text-align:center;padding:8px 3px}.bait-btn .bait-icon{font-size:20px;display:block}.bait-btn small{display:block;font-size:10px;color:var(--muted);margin-top:2px}.mission{border-top:1px solid var(--line);padding-top:10px;margin-top:4px}.mission-name{font-size:12px;font-weight:750;line-height:1.35}.mission-progress{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin:7px 0 4px}.mission-track{height:6px;background:#0d3448;border-radius:7px;overflow:hidden}.mission-fill{height:100%;background:linear-gradient(90deg,var(--gold),#fff0b1);width:0;transition:.3s}.recent-list{display:grid;gap:6px;max-height:130px;overflow:auto}.catch-row{display:flex;align-items:center;gap:7px;font-size:11px}.catch-row .fish-emoji{font-size:16px}.catch-row b{flex:1}.catch-row span{color:var(--gold);font-size:10px}.empty{font-size:11px;color:var(--muted);padding:4px 0}.reel-area{margin-top:auto}.tension-label{display:flex;justify-content:space-between;font-size:11px}.tension-fill{height:100%;width:0;background:var(--green);transition:width .12s,background .12s}.reel-btn{width:100%;margin-top:8px;border:0;border-radius:12px;padding:12px;background:linear-gradient(135deg,var(--accent),var(--accent2));font-weight:900;color:#08110a;letter-spacing:.4px;box-shadow:0 4px 14px rgba(124,92,255,.4)}.reel-btn:disabled{background:#27495b;color:#8aafbc;box-shadow:none;cursor:not-allowed}
-    .bottom-bar{margin-top:0;display:grid;grid-template-columns:1.4fr auto auto;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:15px 15px 0 0;padding:10px 18px;backdrop-filter:blur(8px)}.log{color:#d0edf6;font-size:12px;min-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.log strong{color:var(--gold)}.controls{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}.control{border:1px solid var(--line);border-radius:8px;background:#0d3850;padding:5px 7px;font-size:10px;color:#d9f7ff}.control kbd{font-weight:800;color:#fff}.zones{display:flex;gap:5px}.zone-btn{padding:5px 7px;font-size:11px;white-space:nowrap}.action-btns{display:flex;gap:8px}.cast-btn{border:0;border-radius:12px;padding:11px 18px;background:linear-gradient(135deg,#64e3ef,#3ddc97);font-weight:900;color:#06242b;letter-spacing:.4px;box-shadow:0 4px 14px rgba(100,227,239,.35)}.cast-btn:active{transform:translateY(1px)}.cast-btn:disabled{background:#27495b;color:#8aafbc;box-shadow:none;cursor:not-allowed}
+    *{box-sizing:border-box}
+    html,body{height:100dvh;margin:0;background:#04101e;color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+    button{font:inherit;color:inherit;cursor:pointer}
+    button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+    .app{height:100dvh;width:100vw;display:flex;flex-direction:column;overflow:hidden;position:relative}
+
+    /* ── Top bar (compact) ── */
+    .topbar{display:flex;align-items:center;gap:10px;padding:clamp(7px,1.4vh,12px) clamp(10px,1.6vw,18px);background:linear-gradient(180deg,rgba(7,17,30,.92),rgba(7,17,30,.35));flex:0 0 auto;z-index:20}
+    .brand{display:flex;align-items:center;gap:9px;white-space:nowrap;min-width:0}
+    .brand-mark{width:clamp(32px,4.4vh,42px);height:clamp(32px,4.4vh,42px);border-radius:12px;background:linear-gradient(135deg,#23bfd3,#15588d);display:grid;place-items:center;font-size:clamp(18px,2.6vh,24px);box-shadow:0 0 22px #1fc9e466;flex:0 0 auto}
+    .brand h1{font-family:Georgia,serif;font-size:clamp(15px,2.2vh,20px);margin:0;letter-spacing:.4px;line-height:1}
+    .brand small{display:block;color:var(--aqua);font-size:9px;letter-spacing:1.5px;text-transform:uppercase;margin-top:2px}
+    .top-actions{display:flex;gap:6px;flex-wrap:nowrap;justify-content:flex-end;margin-left:auto}
+    .icon-btn{border:1px solid var(--line);background:rgba(9,44,66,.68);border-radius:10px;min-height:34px;padding:7px 10px;font-size:13px;transition:.18s background;white-space:nowrap}
+    .icon-btn:hover{background:#17627a}
+
+    /* ── Minimal HUD ── */
+    .hud{flex:0 0 auto;display:flex;gap:6px;padding:0 clamp(10px,1.6vw,18px) clamp(6px,1vh,8px);overflow:hidden}
+    .stat{background:var(--panel);border:1px solid var(--line);border-radius:0 0 12px 12px;padding:5px 9px;min-width:0;flex:1 1 0;backdrop-filter:blur(8px);overflow:hidden}
+    .stat-label{color:var(--muted);font-size:9px;letter-spacing:.8px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .stat-value{font-size:clamp(13px,1.9vh,18px);font-weight:800;margin-top:1px;white-space:nowrap}
+    .level-line{display:flex;justify-content:space-between;align-items:center;font-weight:750;font-size:11px;gap:4px}
+    .xp-track{height:4px;border-radius:8px;background:#10384d;overflow:hidden;margin-top:3px}
+    .xp-fill{height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .25s}
+    .trophy{color:var(--gold)}
+
+    /* ── World / fishing scene (hero) ── */
+    .world{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:#092940}
+    .world canvas{display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
+    .vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 38%,#00132166 100%);z-index:3}
+    .glint{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.14;background-image:linear-gradient(105deg,transparent 44%,#d8ffff 47%,transparent 50%);mix-blend-mode:screen;animation:gleam 8s ease-in-out infinite}
+    @keyframes gleam{0%,100%{transform:translateX(-40%)}50%{transform:translateX(40%)}}
+    .watermark{position:absolute;right:14px;top:12px;text-align:right;text-shadow:0 2px 5px #001020;pointer-events:none;z-index:4}
+    .watermark strong{font-family:Georgia,serif;font-size:16px}
+    .watermark span{display:block;color:#c3eafb;font-size:10px;margin-top:1px}
+    .zone-chip{position:absolute;left:12px;top:12px;background:#031927c4;border:1px solid #c2f4ff42;border-radius:11px;padding:6px 10px;font-size:12px;z-index:6;backdrop-filter:blur(4px)}
+    .event-banner{position:absolute;left:50%;top:14%;transform:translate(-50%,-12px);background:#071a2df2;border:1px solid #c9f8ff73;padding:10px 18px;border-radius:14px;text-align:center;font-weight:800;pointer-events:none;opacity:0;transition:.2s;z-index:12;box-shadow:0 8px 30px #0008}
+    .event-banner.show{opacity:1;transform:translate(-50%,0)}
+    .event-banner b{color:var(--gold);display:block;font-size:11px;letter-spacing:1px;text-transform:uppercase;margin-top:2px}
+    .scene-banner{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:7px;background:#061d2ccc;border:1px solid #e0faff42;border-radius:999px;padding:5px 11px;color:#d9f6ff;font-size:10px;letter-spacing:.5px;text-transform:uppercase;pointer-events:none}
+    .scene-banner i{display:block;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}
+    .cast-hint{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:7;background:#041723cc;border:1px solid #c1f5ff3d;border-radius:12px;padding:6px 12px;font-size:11px;white-space:nowrap;pointer-events:none;transition:opacity .2s}
+    .cast-hint kbd{background:var(--accent);border-radius:4px;padding:1px 5px;font-weight:700;font-family:inherit}
+    .celebration{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0;transition:.25s;z-index:14}
+    .celebration.show{opacity:1}
+    .catch-card{background:#0a2233ee;border:1px solid var(--gold);border-radius:18px;padding:18px 26px;text-align:center;box-shadow:0 14px 50px #000a}
+    .catch-card .big-fish{font-size:46px}
+    .catch-card h2{margin:4px 0;font-family:Georgia,serif;font-size:24px}
+    .catch-card p{margin:2px 0;font-size:13px;color:#d9f6ff}
+    .catch-card .value{color:var(--gold);font-weight:800;margin-top:6px}
+
+    /* ── In-scene bait + zone selectors (top-right) ── */
+    .bait-bar{position:absolute;top:12px;right:12px;display:flex;gap:5px;z-index:8}
+    .bait-btn{border:1px solid #c3efff28;background:#0b334acc;border-radius:10px;padding:6px 4px;text-align:center;min-width:46px;transition:.16s}
+    .bait-btn:hover{background:#155a73}
+    .bait-btn.active{border-color:var(--accent2);background:#126279}
+    .bait-btn .bait-icon{font-size:18px;display:block}
+    .bait-btn small{display:block;font-size:9px;color:var(--muted);margin-top:1px}
+    .zone-bar{position:absolute;top:54px;right:12px;display:flex;gap:4px;z-index:8}
+    .zone-btn{border:1px solid #c3efff28;background:#0b334acc;border-radius:9px;padding:5px 8px;font-size:11px;white-space:nowrap;transition:.16s}
+    .zone-btn:hover{background:#155a73}
+    .zone-btn.active{border-color:var(--accent2);background:#126279}
+
+    /* ── In-scene tackle bar (bottom-center): tension + CAST + REEL ── */
+    .tackle-bar{position:absolute;left:50%;bottom:clamp(12px,2.4vh,18px);transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;z-index:9;width:min(440px,92%)}
+    .tension-wrap{width:100%;display:flex;align-items:center;gap:8px;background:#061d2cb0;border:1px solid var(--line);border-radius:12px;padding:7px 12px;backdrop-filter:blur(6px)}
+    .tension-label{font-size:10px;color:var(--muted);white-space:nowrap;min-width:64px}
+    .tension-track{flex:1;height:8px;border-radius:8px;background:#10384d;overflow:hidden}
+    .tension-fill{height:100%;width:0;background:var(--green);transition:width .12s,background .12s}
+    .controls-row{display:flex;gap:10px;width:100%}
+    .cast-btn{flex:1;border:0;border-radius:12px;padding:13px;background:linear-gradient(135deg,#64e3ef,#3ddc97);font-weight:900;color:#06242b;letter-spacing:.4px;font-size:15px;box-shadow:0 4px 14px rgba(100,227,239,.35)}
+    .cast-btn:active{transform:translateY(1px)}
+    .cast-btn:disabled{background:#27495b;color:#8aafbc;box-shadow:none;cursor:not-allowed}
+    .reel-btn{flex:1;border:0;border-radius:12px;padding:13px;background:linear-gradient(135deg,var(--accent),var(--accent2));font-weight:900;color:#08110a;letter-spacing:.4px;font-size:15px;box-shadow:0 4px 14px rgba(124,92,255,.4)}
+    .reel-btn:disabled{background:#27495b;color:#8aafbc;box-shadow:none;cursor:not-allowed}
+
+    /* ── Contextual message bar (bottom-left, small) ── */
+    .msg-bar{position:absolute;left:12px;bottom:clamp(12px,2.4vh,18px);max-width:46%;z-index:9;font-size:12px;color:#d0edf6;background:#061d2c99;border:1px solid var(--line);border-radius:10px;padding:7px 11px;backdrop-filter:blur(6px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .msg-bar strong{color:var(--gold)}
+
+    /* ── Floating tackle drawer (slide-in) ── */
+    .drawer{position:absolute;top:0;right:0;height:100%;width:min(340px,86%);background:#071523f2;border-left:1px solid var(--line);backdrop-filter:blur(12px);transform:translateX(100%);transition:transform .26s ease;z-index:30;display:flex;flex-direction:column;overflow-y:auto;padding:14px}
+    .drawer.open{transform:translateX(0)}
+    .drawer-head{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:15px;margin-bottom:12px}
+    .drawer-head button{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:8px;width:32px;height:32px;font-size:16px;color:var(--ink)}
+    .g-section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:11px;margin-bottom:10px}
+    .g-title{font-weight:800;font-size:12px;margin-bottom:8px;display:flex;justify-content:space-between;align-items:center}
+    .g-title span{color:var(--muted);font-size:10px;letter-spacing:1px;text-transform:uppercase}
+    .gear{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+    .gear button{border:1px solid #c3efff28;background:#0b334a;border-radius:9px;padding:8px;text-align:left}
+    .gear strong{display:block;font-size:12px}
+    .gear small{display:block;color:var(--muted);font-size:9px;margin-top:2px}
+    .mission-name{font-size:12px;font-weight:750;line-height:1.35}
+    .mission-progress{display:flex;justify-content:space-between;color:var(--muted);font-size:10px;margin:6px 0 4px}
+    .mission-track{height:6px;background:#0d3448;border-radius:7px;overflow:hidden}
+    .mission-fill{height:100%;background:linear-gradient(90deg,var(--gold),#fff0b1);width:0;transition:.3s}
+    .recent-list{display:grid;gap:5px;max-height:160px;overflow:auto}
+    .catch-row{display:flex;align-items:center;gap:7px;font-size:11px}
+    .catch-row .fish-emoji{font-size:15px}
+    .catch-row b{flex:1}
+    .catch-row span{color:var(--gold);font-size:10px}
+    .empty{font-size:11px;color:var(--muted);padding:4px 0}
+    .hidden-label{display:none}
+
+    /* ── Modal (journal / shop / map / help / settings) ── */
     .modal-layer{position:fixed;inset:0;background:#00101bbd;display:none;align-items:center;justify-content:center;padding:16px;z-index:50;backdrop-filter:blur(5px)}
     .modal-layer.open{display:flex}
-    @media(max-width:1050px){.app{height:100vh;grid-template-rows:auto auto 1fr auto}.game-shell{grid-template-columns:1fr;padding:12px 14px 0}.side{display:flex;flex-direction:column;gap:10px;overflow-y:auto}.world{height:auto;min-height:50vh}.recent-panel{display:none}.hud{grid-template-columns:repeat(3,1fr)}}@media(max-width:700px){.app{padding:0}.topbar{padding:10px 12px}.brand h1{font-size:16px}.top-actions{gap:4px}.icon-btn{min-height:32px;padding:5px 8px;font-size:12px}.hud{grid-template-columns:1fr 1fr}.hud .stat:first-child{grid-column:span 2}.game-shell{grid-template-columns:1fr;padding:10px 10px 0}.world{min-height:46vh;border-radius:14px}.side{gap:8px}.gear{grid-template-columns:repeat(4,1fr)}.gear small{display:none}.bottom-bar{grid-template-columns:1fr;gap:8px}.controls{justify-content:flex-start;flex-wrap:wrap}.zones{justify-content:flex-start;flex-wrap:wrap}.cast-hint{font-size:10px;bottom:10px}.watermark{display:none}.modal{padding:16px}.shop-grid,.journal-grid{grid-template-columns:1fr 1fr}}
-    .art-credit{display:flex;align-items:center;gap:12px;margin:0 0 14px;padding:10px;border:1px solid #c8f6ff2a;border-radius:14px;background:#06273a}.art-credit img{width:112px;height:75px;object-fit:cover;border-radius:9px;border:1px solid #a8edff55}.art-credit b{display:block;font-size:12px}.art-credit span{display:block;color:var(--muted);font-size:11px;margin-top:3px;line-height:1.35}.map-hero{height:155px;border-radius:14px;overflow:hidden;position:relative;margin-bottom:12px;background:#0a2d43}.map-hero img{width:100%;height:100%;object-fit:cover;opacity:.78}.map-hero strong{position:absolute;left:14px;bottom:13px;font-family:Georgia,serif;font-size:22px;text-shadow:0 2px 10px #000}.map-hero span{position:absolute;left:15px;bottom:0;transform:translateY(-10px);font-size:10px;letter-spacing:1px}.map-zone{position:relative;overflow:hidden;text-align:left;min-height:112px}.map-zone:before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent,#67d4e425);pointer-events:none}.map-zone h3,.map-zone p,.map-zone .rarity{position:relative}.map-zone.locked-zone{filter:saturate(.15);opacity:.65}.scene-banner{position:absolute;left:50%;bottom:52px;transform:translateX(-50%);z-index:7;display:flex;align-items:center;gap:8px;background:#061d2ccc;border:1px solid #e0faff42;border-radius:999px;padding:6px 10px;color:#d9f6ff;font-size:10px;letter-spacing:.6px;text-transform:uppercase;pointer-events:none}.scene-banner i{display:block;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 8px var(--green)}.world:after{content:"";position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.14;background-image:linear-gradient(105deg,transparent 44%,#d8ffff 47%,transparent 50%);mix-blend-mode:screen;animation:gleam 8s ease-in-out infinite}@keyframes gleam{0%,100%{transform:translateX(-40%)}50%{transform:translateX(40%)}}.fish-strip{width:100%;height:102px;object-fit:cover;object-position:center 18%;border-radius:13px;border:1px solid #bdefff38;background:#07283c;margin:0 0 13px}.mini-catch{display:inline-flex;align-items:center;gap:4px;border-radius:99px;background:#b3f5ff1c;border:1px solid #b3f5ff2b;padding:4px 7px;color:#e8fbff;font-size:10px;margin-top:4px}
+    .modal{background:linear-gradient(180deg,#0a1c2e,#071523);border:1px solid var(--line);border-radius:18px;max-width:min(680px,94vw);max-height:88vh;width:100%;overflow:auto;padding:clamp(16px,3vw,26px);box-shadow:0 30px 80px #000a}
+    .modal h2{font-family:Georgia,serif;margin:0 0 4px;font-size:clamp(20px,3.4vh,26px)}
+    .modal .sub{color:var(--muted);font-size:13px;margin:0 0 14px}
+    .modal .close{position:absolute}
+    #closeModal{position:absolute;top:14px;right:16px;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-size:18px;color:var(--ink);z-index:2}
+    .tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+    .tab{border:1px solid var(--line);background:#0b334a;border-radius:9px;padding:7px 13px;font-size:12px;font-weight:700}
+    .tab.active{border-color:var(--accent2);background:#126279}
+    .tab-pane{display:none}
+    .tab-pane.active{display:block}
+    .shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+    .shop-item{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+    .shop-item h3{margin:0 0 4px;font-size:14px}
+    .shop-item p{margin:0 0 8px;font-size:11px;color:var(--muted);line-height:1.4}
+    .shop-item .buy,.buy{border:0;border-radius:10px;padding:9px 12px;background:linear-gradient(90deg,var(--accent),var(--accent2));color:#08110a;font-weight:800;font-size:12px;cursor:pointer;width:100%}
+    .shop-item .buy:disabled,.buy:disabled{background:#27495b;color:#8aafbc;cursor:not-allowed}
+    .journal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:9px}
+    .journal-item{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px;text-align:center}
+    .journal-item.locked{opacity:.5}
+    .journal-fish{font-size:30px;display:block}
+    .journal-item h3{margin:5px 0 2px;font-size:13px}
+    .journal-item p{margin:0;font-size:10px;color:var(--muted)}
+    .rarity{font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.5px;margin-top:4px;display:inline-block}
+    .rarity.common{color:#bfe6ff}.rarity.uncommon{color:#7fe0a0}.rarity.rare{color:#6cc8ff}.rarity.epic{color:#c79bff}.rarity.legendary{color:#ffd469}
+    .achievement-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+    .achievement{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px}
+    .achievement.done{border-color:var(--accent2)}
+    .achievement h3{margin:0 0 4px;font-size:13px}
+    .achievement p{margin:0;font-size:10px;color:var(--muted)}
+    .art-credit{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px;border:1px solid #c8f6ff2a;border-radius:14px;background:#06273a}
+    .art-credit img{width:96px;height:64px;object-fit:cover;border-radius:9px;border:1px solid #a8edff55}
+    .art-credit b{display:block;font-size:12px}
+    .art-credit span{display:block;color:var(--muted);font-size:11px;margin-top:2px;line-height:1.35}
+    .map-hero{height:140px;border-radius:14px;overflow:hidden;position:relative;margin-bottom:12px;background:#0a2d43}
+    .map-hero img{width:100%;height:100%;object-fit:cover;opacity:.78}
+    .map-hero strong{position:absolute;left:14px;bottom:13px;font-family:Georgia,serif;font-size:20px;text-shadow:0 2px 10px #000}
+    .map-hero span{position:absolute;left:15px;bottom:0;transform:translateY(-10px);font-size:10px;letter-spacing:1px}
+    .map-zone{position:relative;overflow:hidden;text-align:left;min-height:104px;border:1px solid var(--line);border-radius:13px;padding:12px;background:var(--panel);color:var(--ink)}
+    .map-zone:before{content:"";position:absolute;inset:0;background:linear-gradient(120deg,transparent,#67d4e425);pointer-events:none}
+    .map-zone.locked-zone{filter:saturate(.15);opacity:.65}
+    .help-list{display:grid;gap:8px}
+    .help-line{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.5}
+    .help-key{background:var(--accent);border-radius:7px;padding:3px 9px;font-weight:800;font-size:11px;white-space:nowrap;color:#08110a}
+    .setting-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+    .switch{width:42px;height:24px}
+
+    .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(10px);background:#0a2233ee;border:1px solid var(--line);color:var(--ink);padding:9px 16px;border-radius:12px;font-size:13px;opacity:0;pointer-events:none;transition:.25s;z-index:60;max-width:90vw;backdrop-filter:blur(6px)}
+    .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+    @media (max-width:700px){
+      .brand small{display:none}
+      .icon-btn{padding:6px 8px;font-size:12px;min-height:32px}
+      .stat-label{font-size:8px}
+      .watermark{display:none}
+      .bait-btn{min-width:40px;padding:5px 3px}
+      .msg-bar{max-width:60%}
+    }
+    @media (max-height:560px){
+      .scene-banner,.cast-hint{bottom:auto;top:64px}
+      .tackle-bar{bottom:8px}
+    }
   </style>
 </head>
 <body>
   <main class="app">
     <header class="topbar">
-      <div class="brand"><div class="brand-mark">🎣</div><div><h1>Deep Waters</h1><small>One more day at the lake</small></div></div>
-      <div class="top-actions"><button class="icon-btn" id="journalBtn">📖 Journal</button><button class="icon-btn" id="shopBtn">⚓ Harbor &amp; Shop</button><button class="icon-btn" id="helpBtn">? Help</button><button class="icon-btn" id="settingsBtn">⚙</button></div>
+      <a class="brand" href="../index.html" style="text-decoration:none;color:inherit">
+        <div class="brand-mark">🎣</div>
+        <div><h1>Deep Waters</h1><small>One more day at the lake</small></div>
+      </a>
+      <div class="top-actions">
+        <button class="icon-btn" id="journalBtn">📖 Journal</button>
+        <button class="icon-btn" id="shopBtn">⚓ Harbor</button>
+        <button class="icon-btn" id="helpBtn">? Help</button>
+        <button class="icon-btn" id="settingsBtn">⚙</button>
+        <button class="icon-btn" id="drawerBtn">🎒 Tackle</button>
+      </div>
     </header>
+
     <section class="hud">
       <div class="stat"><div class="level-line"><span>Level <b id="level">1</b></span><span id="xpText">0 / 100 XP</span></div><div class="xp-track"><div class="xp-fill" id="xpFill"></div></div></div>
       <div class="stat"><div class="stat-label">Gold</div><div class="stat-value trophy" id="gold">120</div></div>
-      <div class="stat"><div class="stat-label">Time of Day</div><div class="stat-value" id="clock">06:20</div></div>
-      <div class="stat"><div class="stat-label">Weather</div><div class="weather-value" id="weather">☀️ Calm and clear</div></div>
-      <div class="stat"><div class="stat-label">Best Catch</div><div class="weather-value" id="bestCatch">—</div></div>
+      <div class="stat"><div class="stat-label">Time</div><div class="stat-value" id="clock">06:20</div></div>
+      <div class="stat"><div class="stat-label">Weather</div><div class="stat-value" id="weather" style="font-size:12px">☀️ Calm</div></div>
+      <div class="stat" id="bestStat"><div class="stat-label">Best</div><div class="stat-value" id="bestCatch" style="font-size:12px">—</div></div>
     </section>
-    <section class="game-shell">
-      <div class="world" id="world">
-        <canvas id="gameCanvas" aria-label="Fishing scene"></canvas>
-        <div class="vignette"></div><div class="zone-chip" id="zoneChip">📍 Willow Cove · Shallows</div>
-        <div class="watermark"><strong id="locationName">Willow Cove</strong><span id="conditionText">FRESH WATER · CALM</span></div>
-        <div class="event-banner" id="eventBanner">BITE!<b>Reel now!</b></div>
-        <div class="celebration" id="celebration"><div class="catch-card"><div class="big-fish" id="caughtEmoji">🐟</div><h2 id="caughtName">Perch</h2><p id="caughtMeta">3.42 kg · Rare</p><p class="value" id="caughtValue">+42 gold · +30 XP</p></div></div>
-        <div class="scene-banner"><i></i><span id="sceneMood">Dawn Patrol · Fish are biting</span></div>
-        <div class="cast-hint" id="castHint"><kbd>SPACE</kbd> or click the water · cast your line</div>
+
+    <section class="world" id="world">
+      <canvas id="gameCanvas" aria-label="Fishing scene"></canvas>
+      <div class="vignette"></div>
+      <div class="glint"></div>
+      <div class="zone-chip" id="zoneChip">📍 Willow Cove · Shallows</div>
+      <div class="watermark"><strong id="locationName">Willow Cove</strong><span id="conditionText">FRESH WATER · CALM</span></div>
+      <div class="event-banner" id="eventBanner">BITE!<b>Reel now!</b></div>
+      <div class="celebration" id="celebration"><div class="catch-card"><div class="big-fish" id="caughtEmoji">🐟</div><h2 id="caughtName">Perch</h2><p id="caughtMeta">3.42 kg · Rare</p><p class="value" id="caughtValue">+42 gold · +30 XP</p></div></div>
+      <div class="scene-banner"><i></i><span id="sceneMood">Dawn Patrol · Fish are biting</span></div>
+      <div class="cast-hint" id="castHint"><kbd>SPACE</kbd> or click the water · cast your line</div>
+
+      <div class="bait-bar">
+        <button class="bait-btn active" data-bait="worm"><span class="bait-icon">🪱</span><small>Worm <b id="wormCount">8</b></small></button>
+        <button class="bait-btn" data-bait="shrimp"><span class="bait-icon">🦐</span><small>Shrimp <b id="shrimpCount">3</b></small></button>
+        <button class="bait-btn" data-bait="glow"><span class="bait-icon">✨</span><small>Glow <b id="glowCount">1</b></small></button>
       </div>
-      <aside class="side">
-        <section class="panel"><div class="panel-title">Gear <span id="rodName">Reed Rod</span></div><div class="gear"><button class="active" id="rodCard"><strong>🎣 Rod</strong><small id="rodStat">Durability 40</small></button><button id="reelCard"><strong>⚙️ Reel</strong><small id="reelStat">Pull 1.0×</small></button><button id="boatCard"><strong>🛶 Boat</strong><small id="boatStat">Hold 12 fish</small></button><button id="mapCard"><strong>🧭 Map</strong><small>3 zones open</small></button></div></section>
-        <section class="panel"><div class="panel-title">Bait <span id="baitName">Worm</span></div><div class="bait-row"><button class="bait-btn active" data-bait="worm"><span class="bait-icon">🪱</span><small>Worm<br><b id="wormCount">8</b></small></button><button class="bait-btn" data-bait="shrimp"><span class="bait-icon">🦐</span><small>Shrimp<br><b id="shrimpCount">3</b></small></button><button class="bait-btn" data-bait="glow"><span class="bait-icon">✨</span><small>Glow<br><b id="glowCount">1</b></small></button></div></section>
-        <section class="panel"><div class="panel-title">Daily Goal <span id="questReward">+75 🪙</span></div><div class="mission"><div class="mission-name" id="questName">Catch 3 species</div><div class="mission-progress"><span id="questProgress">0 / 3</span><span id="questStatus">In progress</span></div><div class="mission-track"><div class="mission-fill" id="questFill"></div></div></div></section>
-        <section class="panel recent-panel"><div class="panel-title">Recent Catches <span>Log</span></div><div class="recent-list" id="recentList"><div class="empty">The lake is quiet today. Make the first cast.</div></div></section>
-      </aside>
+      <div class="zone-bar">
+        <button class="zone-btn active" data-zone="cove">🌿 Cove</button>
+        <button class="zone-btn" data-zone="reef">🪨 Reef</button>
+        <button class="zone-btn" data-zone="deep">🌊 Deep</button>
+      </div>
+
+      <div class="tackle-bar">
+        <div class="tension-wrap">
+          <span class="tension-label" id="tensionText">Ready</span>
+          <div class="tension-track"><div class="tension-fill" id="tensionFill"></div></div>
+        </div>
+        <div class="controls-row">
+          <button class="cast-btn" id="castBtn">🎣 CAST LINE</button>
+          <button class="reel-btn" id="reelBtn" disabled>REEL IT IN</button>
+        </div>
+      </div>
+
+      <div class="msg-bar" id="log"><strong>Welcome, angler.</strong> The sun is rising — good luck out there.</div>
     </section>
-    <section class="bottom-bar"><div class="log" id="log"><strong>Welcome, angler.</strong> The sun is rising — good luck out there.</div><div class="controls"><span class="control"><kbd>SPACE</kbd> Cast / Reel</span><span class="control"><kbd>W A S D</kbd> Boat</span><span class="control"><kbd>M</kbd> Map</span><span class="control"><kbd>ESC</kbd> Pause</span></div><div class="action-btns"><button class="cast-btn" id="castBtn">🎣 CAST LINE</button><button class="reel-btn" id="reelBtn" disabled>REEL IT IN</button></div><div class="zones"><button class="zone-btn active" data-zone="cove">🌿 Cove</button><button class="zone-btn" data-zone="reef">🪨 Reef</button><button class="zone-btn" data-zone="deep">🌊 Deep</button></div></section>
+
+    <!-- Floating tackle drawer (slide-in) — holds persistent gear/quest/recent stats -->
+    <aside class="drawer" id="sideDrawer">
+      <div class="drawer-head">Tackle &amp; Stats <button id="drawerClose">×</button></div>
+      <div class="g-section">
+        <div class="g-title">Gear <span id="rodName">Reed Rod</span></div>
+        <div class="gear">
+          <button class="active" id="rodCard"><strong>🎣 Rod</strong><small id="rodStat">Durability 40</small></button>
+          <button id="reelCard"><strong>⚙️ Reel</strong><small id="reelStat">Pull 1.0×</small></button>
+          <button id="boatCard"><strong>🛶 Boat</strong><small id="boatStat">Hold 12 fish</small></button>
+          <button id="mapCard"><strong>🧭 Map</strong><small>3 zones open</small></button>
+        </div>
+      </div>
+      <div class="g-section">
+        <div class="g-title">Daily Goal <span id="questReward">+75 🪙</span></div>
+        <div class="mission-name" id="questName">Catch 3 species</div>
+        <div class="mission-progress"><span id="questProgress">0 / 3</span><span id="questStatus">In progress</span></div>
+        <div class="mission-track"><div class="mission-fill" id="questFill"></div></div>
+      </div>
+      <div class="g-section">
+        <div class="g-title">Recent Catches <span>Log</span></div>
+        <div class="recent-list" id="recentList"><div class="empty">The lake is quiet today. Make the first cast.</div></div>
+      </div>
+    </aside>
   </main>
+
   <div class="modal-layer" id="modalLayer"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle"><button class="close" id="closeModal" aria-label="Close">×</button><h2 id="modalTitle">Journal</h2><p class="sub" id="modalSub">Discover the lake's secrets.</p><div id="modalContent"></div></section></div>
   <div class="toast" id="toast"></div>
+
   <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
   <script src="../forge.js"></script>
   <script src="../platform.js"></script>
@@ -111,10 +313,8 @@
     let ripples=[], particles=[], rain=[], floatingFish=[], input={keys:{}};
     let audioCtx=null, lastToast=0;
 
-    // ─── Wallet switch guard: if the player swaps accounts mid-game, freeze + warn
-    // (don't wipe progress — just pause until they resolve it). ───
+    // ─── Wallet switch guard: freeze + warn if account changes mid-game ───
     let _activeAddr = ForgeHub.address || null;
-    const _wrap = document.querySelector('.app');
     function showSwitchOverlay(newAddr){
       if (document.getElementById('walletSwitchOverlay')) return;
       const ov = document.createElement('div');
@@ -155,8 +355,8 @@
     function isNight(){return dayTime>.76||dayTime<.19;} function currentWeather(){return weatherTypes[weatherIndex];}
     function updateUI(){
       const next=game.level*100;$('#level').textContent=game.level;$('#xpText').textContent=`${Math.floor(game.xp)} / ${next} XP`;$('#xpFill').style.width=`${clamp(game.xp/next*100,0,100)}%`;$('#gold').textContent=fmt(game.gold);$('#clock').textContent=toClock(dayTime);$('#weather').textContent=currentWeather().name;$('#bestCatch').textContent=game.best?`${game.best.e} ${game.best.name} ${kg(game.best.weight)}`:'—';
-      $('#zoneChip').textContent=zones[game.zone].label;$('#locationName').textContent=zones[game.zone].name;$('#conditionText').textContent=zones[game.zone].desc;$('#sceneMood').textContent=`${isNight()?'Night Patrol':'Dawn Patrol'} · ${currentWeather().name.replace(/^..\s/,'')}`;$('#rodName').textContent=['Reed Rod','Carbon Rod','Master Angler Rod','Legendary Rod'][game.rod-1];$('#rodStat').textContent=`Durability ${35+game.rod*25}`;$('#reelStat').textContent=`Pull ${(0.8+game.reel*.25).toFixed(2)}×`;$('#boatStat').textContent=`Hold ${8+game.boat*4} fish`;
-      for(const b of ['worm','shrimp','glow']){$('#'+b+'Count').textContent=game.bait[b];} $('#baitName').textContent=({worm:'Worm',shrimp:'Shrimp',glow:'Glow bait'})[game.selectedBait];$$('.bait-btn').forEach(x=>x.classList.toggle('active',x.dataset.bait===game.selectedBait));$$('.zone-btn').forEach(x=>x.classList.toggle('active',x.dataset.zone===game.zone));
+      $('#zoneChip').textContent=zones[game.zone].label;$('#locationName').textContent=zones[game.zone].name;$('#conditionText').textContent=zones[game.zone].desc;$('#sceneMood').textContent=`${isNight()?'Night Patrol':'Dawn Patrol'} · ${currentWeather().name.replace(/^..\\s/,'')}`;$('#rodName').textContent=['Reed Rod','Carbon Rod','Master Angler Rod','Legendary Rod'][game.rod-1];$('#rodStat').textContent=`Durability ${35+game.rod*25}`;$('#reelStat').textContent=`Pull ${(0.8+game.reel*.25).toFixed(2)}×`;$('#boatStat').textContent=`Hold ${8+game.boat*4} fish`;
+      for(const b of ['worm','shrimp','glow']){$('#'+b+'Count').textContent=game.bait[b];} $('#baitName')&&($('#baitName').textContent=({worm:'Worm',shrimp:'Shrimp',glow:'Glow bait'})[game.selectedBait]);$$('.bait-btn').forEach(x=>x.classList.toggle('active',x.dataset.bait===game.selectedBait));$$('.zone-btn').forEach(x=>x.classList.toggle('active',x.dataset.zone===game.zone));
       updateQuest();renderRecent();
     }
     function toClock(t){const m=Math.floor(((t*24+24)%24)*60);return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');}
@@ -193,30 +393,18 @@
       else if(line.state==='hooked'){line.x=lerp(line.x,boat.x+.05*boat.dir,.08);line.y=lerp(line.y,boat.y+.05,.08);line.tension=clamp(line.tension+Math.sin(elapsed*6)*3+rand(-3,3),4,100);line.escape-=dt*.14;if(line.tension>=100||line.escape<=0)lostFish();else updateTension();}
     }
     function draw(){const w=W,h=H, weather=currentWeather(), night=isNight();ctx.clearRect(0,0,w,h);const backdrop=night?scenery.night:scenery.dawn,hasBackdrop=backdrop.complete&&backdrop.naturalWidth>0;if(hasBackdrop)ctx.drawImage(backdrop,0,0,w,h);ctx.save();ctx.globalAlpha=hasBackdrop?.20:1;const sky=ctx.createLinearGradient(0,0,0,h*.47);sky.addColorStop(0,weather.sky[0]);sky.addColorStop(1,weather.sky[1]);ctx.fillStyle=sky;ctx.fillRect(0,0,w,h*.49);
-      // celestial body
       const sunX=w*(.74+Math.sin(dayTime*Math.PI*2)*.24), sunY=h*(.22-Math.cos(dayTime*Math.PI*2)*.12);ctx.globalAlpha=night?.85:1;ctx.fillStyle=night?'#d9e7ff':'#fff4bf';ctx.beginPath();ctx.arc(sunX,sunY,night?15:25,0,Math.PI*2);ctx.fill();ctx.globalAlpha=hasBackdrop?.20:1;
-      // far banks
       ctx.fillStyle=night?'#102d43':'#376b67';ctx.beginPath();ctx.moveTo(0,h*.4);for(let x=0;x<=w;x+=35){ctx.lineTo(x,h*.37+Math.sin(x*.018)*9+Math.sin(x*.052)*4);}ctx.lineTo(w,h*.51);ctx.lineTo(0,h*.51);ctx.fill();
       ctx.fillStyle=night?'#0b3142':'#235c5b';ctx.beginPath();ctx.moveTo(0,h*.45);for(let x=0;x<=w;x+=24){ctx.lineTo(x,h*.43+Math.sin(x*.05)*5);}ctx.lineTo(w,h*.56);ctx.lineTo(0,h*.56);ctx.fill();
-      // water
       const water=ctx.createLinearGradient(0,h*.42,0,h);water.addColorStop(0,weather.water);water.addColorStop(1,night?'#052849':'#09516b');ctx.fillStyle=water;ctx.fillRect(0,h*.43,w,h*.57);ctx.restore();
-      // water bands
       for(let y=h*.45;y<h;y+=14){ctx.strokeStyle=night?'rgba(141,211,255,.09)':'rgba(212,255,255,.13)';ctx.lineWidth=1;ctx.beginPath();for(let x=-20;x<w+30;x+=12){const wy=y+Math.sin(x*.025+elapsed*(1.7+y/h))*2+Math.cos(x*.009+elapsed)*1.2;x===-20?ctx.moveTo(x,wy):ctx.lineTo(x,wy)}ctx.stroke();}
-      // rain
       if(weather.name.includes('Rain')){ctx.strokeStyle='rgba(214,246,255,.52)';ctx.lineWidth=1;for(const r of rain){ctx.beginPath();ctx.moveTo(r.x*w,r.y*h);ctx.lineTo(r.x*w-4,r.y*h+12);ctx.stroke();}}
-      // distant fish
       for(const f of floatingFish){ctx.globalAlpha=f.alpha;ctx.font=`${f.size}px serif`;ctx.save();ctx.translate(f.x*w,f.y*h);ctx.scale(f.dir,1);ctx.fillText('⌁',0,0);ctx.restore();}ctx.globalAlpha=1;
-      // ripples
       for(const r of ripples){ctx.strokeStyle=`rgba(218,250,255,${r.a})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.ellipse(r.x*w,r.y*h,r.r*2.1,r.r*.66,0,0,Math.PI*2);ctx.stroke();}
-      // boat shadow
       const bx=boat.x*w,by=boat.y*h+Math.sin(elapsed*2)*2;ctx.fillStyle='#001b2b66';ctx.beginPath();ctx.ellipse(bx,by+24,60,9,0,0,Math.PI*2);ctx.fill();
-      // line behind boat
       const sx=bx+boat.dir*22,sy=by-10;if(line.state!=='idle'){ctx.strokeStyle='rgba(245,252,255,.85)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(sx,sy);ctx.quadraticCurveTo((sx+line.x*w)/2,sy-18,line.x*w,line.y*h);ctx.stroke();}
-      // boat
       if(scenery.boat.complete&&scenery.boat.naturalWidth){ctx.save();ctx.translate(bx,by);ctx.scale(boat.dir,1);ctx.drawImage(scenery.boat,-72,-101,144,144);ctx.restore();}else{ctx.save();ctx.translate(bx,by);ctx.scale(boat.dir,1);ctx.fillStyle='#7e3e25';ctx.beginPath();ctx.moveTo(-34,0);ctx.quadraticCurveTo(-24,18,0,20);ctx.quadraticCurveTo(29,18,39,0);ctx.closePath();ctx.fill();ctx.fillStyle='#c8753d';ctx.fillRect(-24,-3,53,9);ctx.fillStyle='#d9b37a';ctx.fillRect(-12,-29,6,27);ctx.beginPath();ctx.moveTo(-6,-28);ctx.lineTo(17,-16);ctx.lineTo(-6,-7);ctx.closePath();ctx.fill();ctx.fillStyle='#183446';ctx.beginPath();ctx.arc(6,-11,8,0,Math.PI*2);ctx.fill();ctx.fillStyle='#e6bc8c';ctx.beginPath();ctx.arc(6,-22,6,0,Math.PI*2);ctx.fill();ctx.restore();}
-      // bobber
       if(line.state!=='idle'){const x=line.x*w,y=line.y*h;ctx.fillStyle=line.state==='bite'?'#ffda55':'#f5f7f4';ctx.beginPath();ctx.arc(x,y,5,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ed5568';ctx.fillRect(x-5,y,10,5);}
-      // splashes
       for(const p of particles){const x=p.x*w,y=p.y*h;ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.type==='warn'?'#ff879d':'#e3fbff';ctx.beginPath();ctx.arc(x,y,p.type==='splash'?2.4:4,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;
       if(paused){ctx.fillStyle='#00182799';ctx.fillRect(0,0,w,h);ctx.fillStyle='#e8f8ff';ctx.font='bold 30px Georgia';ctx.textAlign='center';ctx.fillText('Paused',w/2,h/2);ctx.font='14px system-ui';ctx.fillText('Press ESC to resume',w/2,h/2+27);ctx.textAlign='start';}
     }
@@ -227,11 +415,11 @@
     }
     function loop(ts){const dt=Math.min(.05,(ts-last)/1000||0);last=ts;update(dt);draw();requestAnimationFrame(loop);}requestAnimationFrame(loop);
     function openModal(kind){modalLayer.classList.add('open');let title='',sub='',html='';
-      if(kind==='journal'){title='Fish Journal';sub=`${Object.keys(game.collection).length} / ${fish.length} species discovered · Your biggest catches are recorded here.`;html=`<div class="tabs"><button class="tab active" data-tab="fish">Species</button><button class="tab" data-tab="ach">Achievements</button><button class="tab" data-tab="stats">Stats</button></div><div class="tab-pane active" id="tab-fish"><div class="art-credit"><img src="deep-waters-assets/lake-dawn.png" alt="Lake view"><div><b>Lake Guide</b><span>Learn each species’ bait, time and zone preferences to hunt the big catch.</span><span class="mini-catch">🎨 Local game art</span></div></div><img class="fish-strip" src="deep-waters-assets/fish-collection.png" alt="Fish species art"><div class="journal-grid">${fish.map(f=>{const got=game.collection[f.id];return `<article class="journal-item ${got?'':'locked'}"><span class="journal-fish">${got?f.e:'❔'}</span><h3>${got?f.name:'Unknown species'}</h3><p>${got?`${rarityLabel(f.rarity)} · Best: ${kg(got)}`:'Catch this fish to unlock its record.'}</p><span class="rarity ${f.rarity}">${got?rarityLabel(f.rarity):'???'}</span></article>`}).join('')}</div></div><div class="tab-pane" id="tab-ach"><div class="achievement-grid">${achievements.map(a=>`<article class="achievement ${game.achievements[a.id]?'done':''}"><h3>${game.achievements[a.id]?'🏅':'🔒'} ${a.title}</h3><p>${a.desc}</p><span class="rarity">${game.achievements[a.id]?'Completed · +45 🪙':'Awaiting discovery'}</span></article>`).join('')}</div></div><div class="tab-pane" id="tab-stats"><div class="shop-grid"><article class="shop-item"><h3>🎣 ${game.stats.total}</h3><p>Total fish caught</p></article><article class="shop-item"><h3>⚖️ ${game.stats.weight.toFixed(1)} kg</h3><p>Total weight</p></article><article class="shop-item"><h3>🪝 ${game.stats.casts}</h3><p>Casts made</p></article><article class="shop-item"><h3>🪙 ${game.stats.sold}</h3><p>Fish sold at harbor</p></article></div></div>`;}
-      if(kind==='map'){title='Lake Map';sub='Every water has its own mood, fish and risk. Keep your boat in calm waters.';html=`<div class="map-hero"><img src="deep-waters-assets/lake-dawn.png" alt="Deep Waters lake"><strong>Deep Waters Lake</strong><span>EXPLORE · FISH · GROW</span></div><div class="shop-grid">${Object.entries(zones).map(([id,z])=>{const open=game.level>=z.unlock;const best=fish.filter(f=>f.z.includes(id)).map(f=>f.name).slice(0,3).join(', ');return `<button class="shop-item map-zone ${open?'':'locked-zone'}" data-map-zone="${id}" ${open?'':'disabled'}><h3>${id==='cove'?'🌿':id==='reef'?'🪨':'🌊'} ${z.name}</h3><p>${z.desc}<br>${best}</p><span class="rarity">${open?(game.zone===id?'You are here':'Set sail'):'Level '+z.unlock+' required'}</span></button>`}).join('')}</div>`;}
-      if(kind==='shop'){title='Harbor & Shop';sub='Sell your catch, restock bait and upgrade your gear.';const held=game.catches.reduce((a,c)=>a+c.value,0);html=`<div class="tabs"><button class="tab active" data-tab="market">Fish Market</button><button class="tab" data-tab="bait">Bait</button><button class="tab" data-tab="upgrade">Upgrades</button></div><div class="tab-pane active" id="tab-market"><div class="shop-grid"><article class="shop-item"><h3>🧺 Today's Catch</h3><p>${game.catches.length?`${game.catches.length} fish · Est. value ${held} gold`:'No fish in the hold yet.'}</p><button class="buy" id="sellAll" ${game.catches.length?'':'disabled'}>Sell all (+${held} 🪙)</button></article><article class="shop-item"><h3>🌅 New Day</h3><p>Refresh your bait and set a new daily goal.</p><button class="buy" id="newDay">End Day</button></article></div></div><div class="tab-pane" id="tab-bait"><div class="shop-grid"><article class="shop-item"><h3>🪱 Worms ×5</h3><p>All-purpose, reliable bait.</p><button class="buy" data-buy="worm">Buy 15 🪙</button></article><article class="shop-item"><h3>🦐 Shrimp ×3</h3><p>For reef fish and big catches.</p><button class="buy" data-buy="shrimp">Buy 32 🪙</button></article><article class="shop-item"><h3>✨ Glow Bait ×2</h3><p>Boosts rare-fish odds at night.</p><button class="buy" data-buy="glow">Buy 65 🪙</button></article></div></div><div class="tab-pane" id="tab-upgrade"><div class="shop-grid"><article class="shop-item"><h3>🎣 Rod · Lvl ${game.rod}</h3><p>Stronger line, confidence with heavier fish.</p><button class="buy" data-up="rod" ${game.rod>=4?'disabled':''}>${game.rod>=4?'Maxed':'Upgrade ('+(game.rod*140)+' 🪙)'}</button></article><article class="shop-item"><h3>⚙️ Reel · Lvl ${game.reel}</h3><p>Reel faster; lower escape risk.</p><button class="buy" data-up="reel" ${game.reel>=4?'disabled':''}>${game.reel>=4?'Maxed':'Upgrade ('+(game.reel*150)+' 🪙)'}</button></article><article class="shop-item"><h3>🛶 Boat · Lvl ${game.boat}</h3><p>More hold capacity and better control.</p><button class="buy" data-up="boat" ${game.boat>=4?'disabled':''}>${game.boat>=4?'Maxed':'Upgrade ('+(game.boat*120)+' 🪙)'}</button></article><article class="shop-item" style="border-color:#7c5cff;"><h3>✨ Golden Lure</h3><p>With USDC: rare-fish odds rise sharply on your next catch.</p><button class="buy" data-buy="goldenlure" style="background:linear-gradient(135deg,#7c5cff,#a06bff);color:#08110a;">0.1 USDC · Rare odds</button></article><article class="shop-item" style="border-color:#a855f7;"><h3>🎁 Mystery Crate</h3><p>With USDC: guaranteed rare fish + gold bonus (random legendary).</p><button class="buy" data-buy="mysterycrate" style="background:#a855f7;color:#fff;">0.2 USDC · Loot box</button></article></div></div>`;}
+      if(kind==='journal'){title='Fish Journal';sub=`${Object.keys(game.collection).length} / ${fish.length} species discovered · Your biggest catches are recorded here.`;html=`<div class="tabs"><button class="tab active" data-tab="fish">Species</button><button class="tab" data-tab="ach">Achievements</button><button class="tab" data-tab="stats">Stats</button></div><div class="tab-pane active" id="tab-fish"><div class="art-credit"><img src="deep-waters-assets/lake-dawn.png" alt="Lake view"><div><b>Lake Guide</b><span>Learn each species’ bait, time and zone preferences to hunt the big catch.</span><span class="mini-catch">🎨 Local game art</span></div></div><img class="fish-strip" src="deep-waters-assets/fish-collection.png" alt="Fish species art" style="width:100%;height:120px;object-fit:cover;object-position:center 18%;border-radius:13px;border:1px solid var(--line)"><div class="journal-grid">${fish.map(f=>{const got=game.collection[f.id];return `<article class="journal-item ${got?'':'locked'}"><span class="journal-fish">${got?f.e:'❔'}</span><h3>${got?f.name:'Unknown species'}</h3><p>${got?`${rarityLabel(f.rarity)} · Best: ${kg(got)}`:'Catch this fish to unlock its record.'}</p><span class="rarity ${f.rarity}">${got?rarityLabel(f.rarity):'???'}</span></article>`}).join('')}</div></div><div class="tab-pane" id="tab-ach"><div class="achievement-grid">${achievements.map(a=>`<article class="achievement ${game.achievements[a.id]?'done':''}"><h3>${game.achievements[a.id]?'🏅':'🔒'} ${a.title}</h3><p>${a.desc}</p><span class="rarity">${game.achievements[a.id]?'Completed · +45 🪙':'Awaiting discovery'}</span></article>`).join('')}</div></div><div class="tab-pane" id="tab-stats"><div class="shop-grid"><article class="shop-item"><h3>🎣 ${game.stats.total}</h3><p>Total fish caught</p></article><article class="shop-item"><h3>⚖️ ${game.stats.weight.toFixed(1)} kg</h3><p>Total weight</p></article><article class="shop-item"><h3>🪝 ${game.stats.casts}</h3><p>Casts made</p></article><article class="shop-item"><h3>🪙 ${game.stats.sold}</h3><p>Fish sold at harbor</p></article></div></div>`;}
+      if(kind==='map'){title='Lake Map';sub='Every water has its own mood, fish and risk. Keep your boat in calm waters.';html=`<div class="map-hero"><img src="deep-waters-assets/lake-dawn.png" alt="Deep Waters lake"><strong>Deep Waters Lake</strong><span>EXPLORE · FISH · GROW</span></div><div class="shop-grid">${Object.entries(zones).map(([id,z])=>{const open=game.level>=z.unlock;const best=fish.filter(f=>f.z.includes(id)).map(f=>f.name).slice(0,3).join(', ');return `<button class="map-zone ${open?'':'locked-zone'}" data-map-zone="${id}" ${open?'':'disabled'}><h3>${id==='cove'?'🌿':id==='reef'?'🪨':'🌊'} ${z.name}</h3><p>${z.desc}<br>${best}</p><span class="rarity">${open?(game.zone===id?'You are here':'Set sail'):'Level '+z.unlock+' required'}</span></button>`}).join('')}</div>`;}
+      if(kind==='shop'){title='Harbor & Shop';sub='Sell your catch, restock bait and upgrade your gear.';const held=game.catches.reduce((a,c)=>a+c.value,0);html=`<div class="tabs"><button class="tab active" data-tab="market">Fish Market</button><button class="tab" data-tab="bait">Bait</button><button class="tab" data-tab="upgrade">Upgrades</button></div><div class="tab-pane active" id="tab-market"><div class="shop-grid"><article class="shop-item"><h3>🧺 Today's Catch</h3><p>${game.catches.length?`${game.catches.length} fish · Est. value ${held} gold`:'No fish in the hold yet.'}</p><button class="buy" id="sellAll" ${game.catches.length?'':'disabled'}>Sell all (+${held} 🪙)</button></article><article class="shop-item"><h3>🌅 New Day</h3><p>Refresh your bait and set a new daily goal.</p><button class="buy" id="newDay">End Day</button></article></div></div><div class="tab-pane" id="tab-bait"><div class="shop-grid"><article class="shop-item"><h3>🪱 Worms ×5</h3><p>All-purpose, reliable bait.</p><button class="buy" data-buy="worm">Buy 15 🪙</button></article><article class="shop-item"><h3>🦐 Shrimp ×3</h3><p>For reef fish and big catches.</p><button class="buy" data-buy="shrimp">Buy 32 🪙</button></article><article class="shop-item"><h3>✨ Glow Bait ×2</h3><p>Boosts rare-fish odds at night.</p><button class="buy" data-buy="glow">Buy 65 🪙</button></article></div></div><div class="tab-pane" id="tab-upgrade"><div class="shop-grid"><article class="shop-item"><h3>🎣 Rod · Lvl ${game.rod}</h3><p>Stronger line, confidence with heavier fish.</p><button class="buy" data-up="rod" ${game.rod>=4?'disabled':''}>${game.rod>=4?'Maxed':'Upgrade ('+(game.rod*140)+' 🪙)'}</button></article><article class="shop-item"><h3>⚙️ Reel · Lvl ${game.reel}</h3><p>Reel faster; lower escape risk.</p><button class="buy" data-up="reel" ${game.reel>=4?'disabled':''}>${game.reel>=4?'Maxed':'Upgrade ('+(game.reel*150)+' 🪙)'}</button></article><article class="shop-item"><h3>🛶 Boat · Lvl ${game.boat}</h3><p>More hold space for your catch.</p><button class="buy" data-up="boat" ${game.boat>=4?'disabled':''}>${game.boat>=4?'Maxed':'Upgrade ('+(game.boat*120)+' 🪙)'}</button></article><article class="shop-item"><h3>✨ Golden Lure</h3><p>Boosts rare-catch odds (0.1 USDC).</p><button class="buy" data-buy="goldenlure">Buy 0.1 USDC</button></article><article class="shop-item"><h3>🎁 Mystery Crate</h3><p>Random rare fish + gold (0.2 USDC).</p><button class="buy" data-buy="mysterycrate">Buy 0.2 USDC</button></article></div></div>`;}
       if(kind==='help'){title='How to Play';sub='Deep Waters is easy to learn, hard to master.';html=`<div class="help-list"><div class="help-line"><span class="help-key">SPACE</span><span>Cast when the line is free. Be patient once the bait lands; press again at the <b>BITE!</b> alert.</span></div><div class="help-line"><span class="help-key">CLICK</span><span>Click the water to cast your bait anywhere. After a bite, tap the reel button or space rhythmically.</span></div><div class="help-line"><span class="help-key">W A S D</span><span>Move the boat. Each zone has different fish, times and bait preferences.</span></div><div class="help-line"><span class="help-key">GREEN</span><span>Keep line tension in the middle. Too high snaps the line; too low loses the fish.</span></div><div class="help-line"><span class="help-key">HARBOR</span><span>Sell fish, buy supplies and upgrade gear. Track rare species in the Journal.</span></div></div>`;}
-      if(kind==='settings'){title='Settings';sub='Preferences are saved on your device.';html=`<div class="setting-row"><span>Sound effects</span><input id="soundSetting" class="switch" type="checkbox" ${game.settings.sound?'checked':''}></div><div class="setting-row"><span>Underwater motion</span><input id="particleSetting" class="switch" type="checkbox" ${game.settings.particles?'checked':''}></div><div class="setting-row"><span>Reset progress</span><button class="buy" id="resetGame">Reset</button></div>`;}
+      if(kind==='settings'){title='Settings';sub='Preferences are saved on your device.';html=`<div class="setting-row"><span>Sound effects</span><input id="soundSetting" class="switch" type="checkbox" ${game.settings.sound?'checked':''}></div><div class="setting-row"><span>Underwater motion</span><input id="particleSetting" class="switch" type="checkbox" ${game.settings.particles?'checked':''}></div><div class="setting-row"><span>Reset progress</span><button class="buy" id="resetGame" style="width:auto;padding:8px 14px">Reset</button></div>`;}
       $('#modalTitle').textContent=title;$('#modalSub').textContent=sub;modalContent.innerHTML=html;
       $$('.tab').forEach(t=>t.onclick=()=>{$$('.tab').forEach(x=>x.classList.remove('active'));$$('.tab-pane').forEach(x=>x.classList.remove('active'));t.classList.add('active');$('#tab-'+t.dataset.tab).classList.add('active');});
       $('#sellAll')?.addEventListener('click',()=>{const val=game.catches.reduce((a,c)=>a+c.value,0);game.gold+=val;game.stats.sold+=val;game.catches=[];save();updateUI();toast(`Hold sold: +${val} gold`);openModal('shop');});
@@ -240,52 +428,35 @@
       $('#soundSetting')?.addEventListener('change',e=>{game.settings.sound=e.target.checked;save();});$('#particleSetting')?.addEventListener('change',e=>{game.settings.particles=e.target.checked;save();});$('#resetGame')?.addEventListener('click',()=>{if(confirm('Erase all progress?')){localStorage.removeItem(saveKey);location.reload();}});
     }
     function buyBait(b){const specs={worm:{cost:15,n:5},shrimp:{cost:32,n:3},glow:{cost:65,n:2}},s=specs[b];if(game.gold<s.cost){toast('Not enough gold.');return;}game.gold-=s.cost;game.bait[b]+=s.n;save();updateUI();toast(`${s.n} ${b==='worm'?'worms':b==='shrimp'?'shrimp':'glow bait'} acquired.`);openModal('shop');}
-    // Playforge: Golden Lure — 0.1 USDC, boosts next rare-catch chance.
     async function buyGoldenLure(){
       if(typeof ForgeHub==='undefined'){toast('Wallet not loaded.');return;}
-      const ok=await ForgeHub.txFlow({
-        gameId:'deep-waters',itemId:'golden-lure',amountUSDC:'0.1',label:'Golden Lure — 0.1 USDC',
-        onConfirmed:()=>{ game.goldenLure=true; save(); toast('✨ Golden Lure active! Rare-catch odds increased.'); openModal('shop'); }
-      });
+      const ok=await ForgeHub.txFlow({ gameId:'deep-waters',itemId:'golden-lure',amountUSDC:'0.1',label:'Golden Lure — 0.1 USDC', onConfirmed:()=>{ game.goldenLure=true; save(); toast('✨ Golden Lure active! Rare-catch odds increased.'); openModal('shop'); } });
       if(!ok) return;
     }
-    // Playforge: Mystery Crate — 0.2 USDC loot box: random rare fish + gold bonus.
     async function buyMysteryCrate(){
       if(typeof ForgeHub==='undefined'){toast('Wallet not loaded.');return;}
-      const ok=await ForgeHub.txFlow({
-        gameId:'deep-waters',itemId:'mystery-crate',amountUSDC:'0.2',label:'Mystery Crate — 0.2 USDC',
-        onConfirmed:()=>{
-          const rare=[{e:'🐉',name:'Dragon Perch',id:'dragon',rarity:'legendary',min:8,max:14,base:420,xp:60},
-                      {e:'🦑',name:'Giant Squid',id:'kraken',rarity:'legendary',min:6,max:11,base:360,xp:55},
-                      {e:'🐢',name:'Pearl Turtle',id:'pearl',rarity:'epic',min:4,max:7,base:200,xp:35}];
-          const r=rare[(Math.random()*rare.length)|0];
-          const w=+(r.min+Math.random()*(r.max-r.min)).toFixed(2);
-          const val=Math.round(r.base*(1+w/r.max));
-          game.gold+=val; game.collection[r.id]=Math.max(game.collection[r.id]||0,w);
-          game.best={id:r.id,name:r.name,e:r.e,weight:w};
-          toast('🎁 Mystery Crate opened: '+r.e+' '+r.name+' '+kg(w)+' (+'+val+' gold)');
-          save(); openModal('shop');
-        }
-      });
+      const ok=await ForgeHub.txFlow({ gameId:'deep-waters',itemId:'mystery-crate',amountUSDC:'0.2',label:'Mystery Crate — 0.2 USDC', onConfirmed:()=>{
+          const rare=[{e:'🐉',name:'Dragon Perch',id:'dragon',rarity:'legendary',min:8,max:14,base:420,xp:60},{e:'🦑',name:'Giant Squid',id:'kraken',rarity:'legendary',min:6,max:11,base:360,xp:55},{e:'🐢',name:'Pearl Turtle',id:'pearl',rarity:'epic',min:4,max:7,base:200,xp:35}];
+          const r=rare[(Math.random()*rare.length)|0];const w=+(r.min+Math.random()*(r.max-r.min)).toFixed(2);const val=Math.round(r.base*(1+w/r.max));game.gold+=val;game.collection[r.id]=Math.max(game.collection[r.id]||0,w);game.best={id:r.id,name:r.name,e:r.e,weight:w};toast('🎁 Mystery Crate opened: '+r.e+' '+r.name+' '+kg(w)+' (+'+val+' gold)');save();openModal('shop');
+        } });
       if(!ok) return;
     }
-    // Playforge: gear upgrades are paid with USDC on-chain (0.1 USDC each).
     async function upgrade(type){
       if(game[type]>=4){toast('Max level.');return;}
       if(typeof ForgeHub==='undefined'){toast('Wallet not loaded.');return;}
       const label=type==='rod'?'Rod':type==='reel'?'Reel':'Boat';
-      const ok=await ForgeHub.txFlow({
-        gameId: 'deep-waters', itemId: 'gear-' + type, amountUSDC: '0.1', label: label + ' — 0.1 USDC',
-        onConfirmed:()=>{ game[type]++; save(); updateUI(); toast(`${label} upgraded! (0.1 USDC)`); openModal('shop'); }
-      });
+      const ok=await ForgeHub.txFlow({ gameId:'deep-waters', itemId:'gear-'+type, amountUSDC:'0.1', label:label+' — 0.1 USDC', onConfirmed:()=>{ game[type]++; save(); updateUI(); toast(`${label} upgraded! (0.1 USDC)`); openModal('shop'); } });
       if(!ok) return;
     }
     function closeModal(){modalLayer.classList.remove('open');}
-    $('#closeModal').onclick=closeModal;modalLayer.addEventListener('click',e=>{if(e.target===modalLayer)closeModal();});$('#journalBtn').onclick=()=>openModal('journal');$('#shopBtn').onclick=()=>openModal('shop');$('#helpBtn').onclick=()=>openModal('help');$('#settingsBtn').onclick=()=>openModal('settings');$('#mapCard').onclick=()=>openModal('map');
+    $('#closeModal').onclick=closeModal;modalLayer.addEventListener('click',e=>{if(e.target===modalLayer)closeModal();});
+    $('#journalBtn').onclick=()=>openModal('journal');$('#shopBtn').onclick=()=>openModal('shop');$('#helpBtn').onclick=()=>openModal('help');$('#settingsBtn').onclick=()=>openModal('settings');$('#mapCard').onclick=()=>openModal('map');
+    $('#drawerBtn').onclick=()=>document.getElementById('sideDrawer').classList.toggle('open');
+    $('#drawerClose').onclick=()=>document.getElementById('sideDrawer').classList.remove('open');
     $('#reelBtn').onclick=reel;$('#castBtn').onclick=()=>cast();$$('.bait-btn').forEach(b=>b.onclick=()=>{if(game.bait[b.dataset.bait]<=0){toast('That bait is gone.');return;}game.selectedBait=b.dataset.bait;save();updateUI();});$$('.zone-btn').forEach(b=>b.onclick=()=>switchZone(b.dataset.zone));
     function switchZone(z){if(game.level<zones[z].unlock){toast(`Level ${zones[z].unlock} required for ${zones[z].name}.`);return;}if(line.state!=='idle'){toast('Reel in your line before changing zones.');return;}game.zone=z;save();updateUI();toast(`Rowing out to the ${zones[z].name} zone.`);}
     canvas.addEventListener('pointerdown',e=>{const r=canvas.getBoundingClientRect();cast((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);});
-    addEventListener('keydown',e=>{if(e.repeat&&e.code==='Space')return;if(e.code==='Space'){e.preventDefault();if(line.state==='hooked'||line.state==='bite')reel();else cast();}if(e.code==='Escape'){if(modalLayer.classList.contains('open'))closeModal();else{paused=!paused;toast(paused?'Game paused':'Game resumed');}}if(e.code==='KeyM')$('#mapCard').click();input.keys[e.code]=true;});addEventListener('keyup',e=>input.keys[e.code]=false);
+    addEventListener('keydown',e=>{if(e.repeat&&e.code==='Space')return;if(e.code==='Space'){e.preventDefault();if(line.state==='hooked'||line.state==='bite')reel();else cast();}if(e.code==='Escape'){if(modalLayer.classList.contains('open'))closeModal();else if(document.getElementById('sideDrawer').classList.contains('open')){document.getElementById('sideDrawer').classList.remove('open');}else{paused=!paused;toast(paused?'Game paused':'Game resumed');}}if(e.code==='KeyM')$('#mapCard').click();input.keys[e.code]=true;});addEventListener('keyup',e=>input.keys[e.code]=false);
     setInterval(()=>{if(paused||modalLayer.classList.contains('open'))return;const speed=.035;if(input.keys.KeyW)moveBoat(0,-speed);if(input.keys.KeyS)moveBoat(0,speed);if(input.keys.KeyA)moveBoat(-speed,0);if(input.keys.KeyD)moveBoat(speed,0);},90);
     updateTension();updateUI();
   })();
