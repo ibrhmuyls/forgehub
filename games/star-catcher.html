@@ -66,6 +66,24 @@
   }
   .btn.super:hover { box-shadow: 0 14px 40px rgba(255,138,216,0.65); }
   .btn.ghost { background: transparent; color: #cdd6ff; border: 1px solid rgba(160,180,255,0.4); box-shadow: none; padding: 10px 22px; font-size: 14px; }
+  /* In-game store panel — fixed top-left overlay, fits the cosmic theme, no text crop */
+  #ingameStore {
+    position: absolute; top: 88px; left: 14px; z-index: 6;
+    display: none; flex-direction: column; gap: 8px;
+    width: max-content; max-width: 240px;
+    padding: 12px;
+    background: linear-gradient(160deg, rgba(28,22,64,0.72), rgba(10,12,34,0.66));
+    border: 1px solid rgba(124,92,255,0.45);
+    border-radius: 16px;
+    box-shadow: 0 10px 34px rgba(0,0,0,0.45), 0 0 22px rgba(124,92,255,0.28);
+    backdrop-filter: blur(10px);
+  }
+  #ingameStore .label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: #b9a9ff; opacity: 0.85; margin-bottom: 2px; }
+  #ingameStore .btn { width: 100%; margin-top: 0; display: flex; align-items: center; gap: 10px; text-align: left; white-space: normal; line-height: 1.2; }
+  #ingameStore .btn .ico { font-size: 18px; flex: 0 0 auto; }
+  #ingameStore .btn .txt { flex: 1 1 auto; min-width: 0; }
+  #ingameStore .btn .name { font-weight: 700; font-size: 13px; display: block; }
+  #ingameStore .btn .note { display: block; font-size: 10px; opacity: 0.7; font-weight: 500; margin-top: 1px; }
   .stat { font-size: 20px; } .stat b { color: #ffd86a; }
   .hint { font-size: 13px; opacity: 0.55; margin-top: 4px; }
   .lb { max-width: 320px; width: 100%; margin-top: 8px; text-align: left; font-size: 13px; }
@@ -88,9 +106,16 @@
   <button id="muteBtn" title="Sound on/off">♪</button>
 
   <!-- In-game store: buy boosts DURING play (corner, non-blocking) -->
-  <div id="ingameStore" style="position:absolute;top:92px;left:14px;display:none;flex-direction:column;gap:8px;z-index:6;background:rgba(10,14,32,.55);border:1px solid rgba(124,92,255,.22);border-radius:14px;padding:10px;backdrop-filter:blur(8px);max-width:170px;">
-    <button class="btn boost" id="ingameShieldBtn" style="font-size:13px;padding:9px 16px;">🛡 Shield — 0.1 USDC <span class="note">1 hit block</span></button>
-    <button class="btn super" id="ingameSuperBtn" style="font-size:13px;padding:9px 16px;">💥 Supernova — 2 USDC <span class="note">clear bombs</span></button>
+  <div id="ingameStore">
+    <div class="label">Boost Shop</div>
+    <button class="btn boost" id="ingameShieldBtn">
+      <span class="ico">🛡</span>
+      <span class="txt"><span class="name">Shield — 0.1 USDC</span><span class="note">1 hit block</span></span>
+    </button>
+    <button class="btn super" id="ingameSuperBtn">
+      <span class="ico">💥</span>
+      <span class="txt"><span class="name">Supernova — 2 USDC</span><span class="note">clear bombs</span></span>
+    </button>
   </div>
 
   <div id="startScreen" class="overlay">
