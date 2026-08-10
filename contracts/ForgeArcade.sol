@@ -2,21 +2,54 @@
 pragma solidity 0.8.28;
 
 /// @title ForgeHub — serverless on-chain payment ledger for a browser-game platform.
-/// @notice A single, flat, dependency-free contract (Remix-deployable). It does NOT decide
-///         game logic. It only records two facts on-chain:
+/// @notice A single, dependency-free, Remix-deployable contract. It does NOT decide game
+///         logic. It records two facts on-chain:
 ///           1. membership  — a player paid the one-time registration fee
-///           2. payments     — a player paid for (gameId, itemId)
-///         Each game is free to define its own items, prices, and what those payments unlock.
+///           2. payments     — a player paid for (gameId, itemId) at the ON-CHAIN price
+///
+///         Each game defines its own items and what those payments unlock. The contract
+///         enforces the PRICE: `pay(gameId,itemId)` charges exactly `priceOf(gameId,itemId)`
+///         — the caller cannot specify or underpay the amount. This removes the
+///         frontend-price-manipulation risk (a player cannot pay 1 wei for a 100 USDC item).
+///
+///         Prices are admin-managed and updatable at any time (setPrice), so the platform
+///         can add new games, add new items, or reprice existing ones without redeploying.
+///
 ///         The contract never holds funds: every USDC transfer forwards straight to `treasury`.
 /// @dev Security model:
-///      - Checks-Effects-Interactions: ownership/paid flags are written BEFORE the external
+///      - Checks-Effects-Interactions: membership/paid flags are written BEFORE the external
 ///        token transfer, so state can never end up "granted but unpaid".
 ///      - Non-reentrant guard on top of CEI (defensive; USDC has no transfer hooks).
-///      - Payments are always user-consented: the caller's wallet shows the exact USDC amount
-///        before signing. The contract cannot move funds the player did not explicitly approve.
+///      - SafeERC20-style transferFrom: works with standard USDC (returns bool) AND with
+///        non-standard tokens (USDT-like, no return value / revert-on-failure).
 ///      - No withdraw / rescue function: the contract holds no value, so there is nothing to drain.
+///      - Ownership transfer is 2-step (transferOwnership proposes, acceptOwnership confirms)
+///        can move to a Multi-Sig (Gnosis Safe) without losing control.
 ///      Brand note: this product is named "ForgeHub", not an "Arc ..." product. It is
 ///      "built on Arc Testnet"; USDC is a trademark of Circle.
+
+// ---------------------------------------------------------------------------
+// Minimal safe ERC-20 interaction (no external dependency).
+// Works whether the token returns bool or reverts/returns nothing.
+// ---------------------------------------------------------------------------
+library SafeERC20 {
+    function safeTransferFrom(
+        IERC20 token,
+        address from,
+        address to,
+        uint256 amount
+    ) internal {
+        (bool success, bytes memory ret) = address(token).call(
+            abi.encodeWithSelector(IERC20.transferFrom.selector, from, to, amount)
+        );
+        if (!success) revert PaymentFailed();
+        // If the token returned data, it must be a true boolean (standard ERC-20).
+        // If it returned nothing (non-standard), we accept it as success.
+        if (ret.length > 0 && !(ret.length == 32 && abi.decode(ret, (bool)))) {
+            revert PaymentFailed();
+        }
+    }
+}
 
 interface IERC20 {
     function transferFrom(address from, address to, uint256 amount) external returns (bool);
@@ -30,11 +63,16 @@ contract ForgeArcade {
     // ---------------------------------------------------------------------
     error ZeroAddress();
     error Unauthorized();
+    error NotOwner();
     error NotMember();
     error AlreadyMember();
+    error AlreadyPaid();      // one-time item already purchased
     error PaymentFailed();
     error ContractPaused();
     error InvalidAmount();
+    error ItemNotFound();        // priceOf returned 0 and item is not registered
+    error ItemNotPriced();       // priceOf == 0 for a registered item (misconfig)
+    error AlreadyConfigured();   // setRepeatable/setPrice called redundantly (info-only)
 
     // ---------------------------------------------------------------------
     // Events
@@ -45,12 +83,16 @@ contract ForgeArcade {
         string gameId,
         string itemId,
         uint256 amount,
+        uint256 count,     // how many times this player has now paid for this item
         uint256 time
     );
     event TreasuryUpdated(address previous, address next);
     event MembershipFeeUpdated(uint256 previous, uint256 next);
+    event PriceSet(string gameId, string itemId, uint256 priceUsdc, bool repeatable);
     event Paused(address by);
     event Unpaused(address by);
+    event OwnershipTransferred(address previous, address next);
+  event OwnershipTransferStarted(address previous, address pending);
 
     // ---------------------------------------------------------------------
     // Immutable config
@@ -74,8 +116,21 @@ contract ForgeArcade {
     // Game state
     // ---------------------------------------------------------------------
     mapping(address => bool) public isMember;
-    /// @notice paid[player][gameId][itemId] = true once the player has paid for that item.
+
+    // On-chain price table: bytes32(gameId,itemId) => price in USDC base units (6 decimals).
+    // 0 means "not configured". Admin sets prices via setPrice().
+    mapping(bytes32 => uint256) private _price;
+    // Whether an item may be purchased more than once.
+    mapping(bytes32 => bool) private _repeatable;
+    // Whether an item exists in the price table at all (set when price > 0 is configured).
+    mapping(bytes32 => bool) private _exists;
+
+    /// @notice paid[player][gameId][itemId] = true once the player has paid for that item
+    ///         (for one-time / non-repeatable items).
     mapping(address => mapping(string => mapping(string => bool))) public paid;
+    /// @notice paidCount[player][gameId][itemId] = how many times the player paid
+    ///         (for repeatable items like consumables / subscriptions).
+    mapping(address => mapping(string => mapping(string => uint256))) public paidCount;
 
     // Reentrancy guard
     bool private _entered;
@@ -101,6 +156,8 @@ contract ForgeArcade {
     // ---------------------------------------------------------------------
     // Constructor
     // ---------------------------------------------------------------------
+    /// @param usdcTokenAddress  USDC contract on Arc Testnet (6 decimals)
+    /// @param treasuryAddress   where all USDC payments are forwarded (NO funds stay here)
     constructor(address usdcTokenAddress, address treasuryAddress) {
         if (usdcTokenAddress == address(0)) revert ZeroAddress();
         if (treasuryAddress == address(0)) revert ZeroAddress();
@@ -108,6 +165,57 @@ contract ForgeArcade {
         treasury = treasuryAddress;
         owner = msg.sender;
         membershipFee = 1_000_000; // 1 USDC (6 decimals)
+    }
+
+    // ---------------------------------------------------------------------
+    // Key helper (bytes32 to avoid string storage cost)
+    // ---------------------------------------------------------------------
+    function _key(string calldata gameId, string calldata itemId) private pure returns (bytes32) {
+        return keccak256(abi.encodePacked(gameId, "\x00", itemId));
+    }
+
+    // ---------------------------------------------------------------------
+    // Price administration (owner only)
+    // ---------------------------------------------------------------------
+    /// @notice Configure (or update) the price of an in-game item.
+    /// @param priceUsdc  Price in USDC base units (6 decimals). MUST be > 0.
+    /// @param repeatable If true, the item can be purchased multiple times (paidCount++).
+    ///                   If false, it is a one-time unlock (paid = true).
+    function setPrice(
+        string calldata gameId,
+        string calldata itemId,
+        uint256 priceUsdc,
+        bool repeatable
+    ) external onlyOwner {
+        if (priceUsdc == 0) revert InvalidAmount();
+        bytes32 k = _key(gameId, itemId);
+        _price[k] = priceUsdc;
+        _repeatable[k] = repeatable;
+        _exists[k] = true;
+        emit PriceSet(gameId, itemId, priceUsdc, repeatable);
+    }
+
+    /// @notice Remove an item from the price table (price becomes 0 → pay() will reject).
+    function removePrice(string calldata gameId, string calldata itemId) external onlyOwner {
+        bytes32 k = _key(gameId, itemId);
+        _price[k] = 0;
+        _exists[k] = false;
+        // _repeatable left as-is; irrelevant once price is 0.
+    }
+
+    /// @notice On-chain price of an item in USDC base units (6 decimals). 0 = not configured.
+    function priceOf(string calldata gameId, string calldata itemId) external view returns (uint256) {
+        return _price[_key(gameId, itemId)];
+    }
+
+    /// @notice Whether an item is configured in the price table.
+    function exists(string calldata gameId, string calldata itemId) external view returns (bool) {
+        return _exists[_key(gameId, itemId)];
+    }
+
+    /// @notice Whether an item can be purchased more than once.
+    function repeatable(string calldata gameId, string calldata itemId) external view returns (bool) {
+        return _repeatable[_key(gameId, itemId)];
     }
 
     // ---------------------------------------------------------------------
@@ -120,58 +228,69 @@ contract ForgeArcade {
         if (isMember[msg.sender]) revert AlreadyMember();
 
         uint256 fee = membershipFee;
-        if (
-            IERC20(usdc).balanceOf(msg.sender) < fee ||
-            IERC20(usdc).allowance(msg.sender, address(this)) < fee
-        ) revert PaymentFailed();
 
         // Effects
         isMember[msg.sender] = true;
 
-        // Interactions
-        if (!IERC20(usdc).transferFrom(msg.sender, treasury, fee)) revert PaymentFailed();
+        // Interactions — contract pulls exactly `fee`, forwards to treasury.
+        SafeERC20.safeTransferFrom(IERC20(usdc), msg.sender, treasury, fee);
 
         emit Registered(msg.sender);
     }
 
-    /// @notice Pay for a specific in-game item. The game decides itemId, meaning, and price;
-    ///         the player consents to `amount` in their wallet before signing.
-    /// @param gameId  Free-form game identifier (e.g. "tower-defense").
-    /// @param itemId  Free-form item identifier within the game (e.g. "cannon-v2").
-    /// @param amount  USDC base units (6 decimals) the player authorizes.
-    function pay(string calldata gameId, string calldata itemId, uint256 amount)
+    /// @notice Pay for a specific in-game item at its ON-CHAIN price.
+    /// @dev The caller CANNOT choose the amount — the contract reads priceOf(gameId,itemId).
+    ///      This prevents underpayment / frontend-price manipulation.
+    /// @param gameId  Free-form game identifier (e.g. "tower-archer").
+    /// @param itemId  Free-form item identifier within the game (e.g. "boss-rush").
+    function pay(string calldata gameId, string calldata itemId)
         external
         whenNotPaused
         nonReentrant
     {
         if (!isMember[msg.sender]) revert NotMember();
-        if (amount == 0) revert InvalidAmount();
 
-        if (
-            IERC20(usdc).balanceOf(msg.sender) < amount ||
-            IERC20(usdc).allowance(msg.sender, address(this)) < amount
-        ) revert PaymentFailed();
+        bytes32 k = _key(gameId, itemId);
+        uint256 amount = _price[k];
+        if (amount == 0) revert ItemNotPriced();   // not configured → reject
 
         // Effects
-        paid[msg.sender][gameId][itemId] = true;
+        uint256 newCount;
+        if (_repeatable[k]) {
+            newCount = paidCount[msg.sender][gameId][itemId] + 1;
+            paidCount[msg.sender][gameId][itemId] = newCount;
+        } else {
+            if (paid[msg.sender][gameId][itemId]) revert AlreadyPaid();
+            paid[msg.sender][gameId][itemId] = true;
+            newCount = 1;
+        }
 
-        // Interactions
-        if (!IERC20(usdc).transferFrom(msg.sender, treasury, amount)) revert PaymentFailed();
+        // Interactions — contract pulls exactly the configured price.
+        SafeERC20.safeTransferFrom(IERC20(usdc), msg.sender, treasury, amount);
 
-        emit Payment(msg.sender, gameId, itemId, amount, block.timestamp);
+        emit Payment(msg.sender, gameId, itemId, amount, newCount, block.timestamp);
     }
 
     // ---------------------------------------------------------------------
     // Views
     // ---------------------------------------------------------------------
 
-    /// @notice Whether `player` has paid for (gameId, itemId). Games call this to unlock content.
+    /// @notice Whether `player` has paid for (gameId, itemId) as a one-time unlock.
     function hasPaid(address player, string calldata gameId, string calldata itemId)
         external
         view
         returns (bool)
     {
         return paid[player][gameId][itemId];
+    }
+
+    /// @notice How many times `player` has paid for (gameId, itemId) (repeatable items).
+    function paidTimes(address player, string calldata gameId, string calldata itemId)
+        external
+        view
+        returns (uint256)
+    {
+        return paidCount[player][gameId][itemId];
     }
 
     // ---------------------------------------------------------------------
@@ -185,6 +304,7 @@ contract ForgeArcade {
     }
 
     function setMembershipFee(uint256 newFee) external onlyOwner {
+        if (newFee == 0) revert InvalidAmount();
         uint256 previous = membershipFee;
         membershipFee = newFee;
         emit MembershipFeeUpdated(previous, newFee);
@@ -198,5 +318,32 @@ contract ForgeArcade {
     function unpause() external onlyOwner {
         paused = false;
         emit Unpaused(msg.sender);
+    }
+
+    // 2-step ownership handover: current owner proposes, new owner accepts.
+    // Prevents accidental loss of admin control from a typo'd address.
+    address private _pendingOwner;
+
+    /// @notice Propose a new owner (e.g. a Multi-Sig / Gnosis Safe). The new owner
+    ///         must call acceptOwnership() to complete. Pending proposal is overwritten
+    ///         on a new call (no lock-in).
+    function transferOwnership(address newOwner) external onlyOwner {
+        if (newOwner == address(0)) revert ZeroAddress();
+        _pendingOwner = newOwner;
+        emit OwnershipTransferStarted(owner, newOwner);
+    }
+
+    /// @notice Accept a pending ownership transfer. Callable only by the proposed owner.
+    function acceptOwnership() external {
+        if (msg.sender != _pendingOwner) revert Unauthorized();
+        address previous = owner;
+        owner = _pendingOwner;
+        _pendingOwner = address(0);
+        emit OwnershipTransferred(previous, owner);
+    }
+
+    /// @notice Current proposed owner, or address(0) if none pending.
+    function pendingOwner() external view returns (address) {
+        return _pendingOwner;
     }
 }

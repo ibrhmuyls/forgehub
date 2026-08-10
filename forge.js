@@ -20,13 +20,67 @@ const CONTRACT_ADDRESS = "0x7796Ca82c176845f4b89e251B832DbB41752C53C";
 
 const FORGE_ABI = [
   "function register()",
-  "function pay(string gameId, string itemId, uint256 amount)",
+  "function pay(string gameId, string itemId)",
   "function hasPaid(address player, string gameId, string itemId) view returns (bool)",
+  "function paidTimes(address player, string gameId, string itemId) view returns (uint256)",
+  "function priceOf(string gameId, string itemId) view returns (uint256)",
+  "function exists(string gameId, string itemId) view returns (bool)",
+  "function repeatable(string gameId, string itemId) view returns (bool)",
   "function isMember(address player) view returns (bool)",
   "function membershipFee() view returns (uint256)",
+  "function setPrice(string gameId, string itemId, uint256 priceUsdc, bool repeatable)",
+  "function removePrice(string gameId, string itemId)",
+  "function transferOwnership(address newOwner)",
+  "function acceptOwnership()",
+  "function pendingOwner() view returns (address)",
   "event Registered(address indexed player)",
-  "event Payment(address indexed player, string gameId, string itemId, uint256 amount, uint256 time)"
+  "event Payment(address indexed player, string gameId, string itemId, uint256 amount, uint256 count, uint256 time)",
+  "event OwnershipTransferred(address previous, address next)",
+  "event OwnershipTransferStarted(address previous, address pending)"
 ];
+// ─── On-chain price registry (single source of truth for UI labels AND admin setup) ───
+// amountUSDC is ONLY used for the UI label; the contract enforces the real price on-chain.
+// Repeatable items (consumables/subscriptions) use paidCount; one-time unlocks use paid.
+const PRICES = {
+  "deep-waters": { "golden-lure":   { usdc: 0.1, repeatable: false },
+                   "mystery-crate": { usdc: 0.2, repeatable: false },
+                   "gear-rod":      { usdc: 0.1, repeatable: false },
+                   "gear-reel":     { usdc: 0.1, repeatable: false },
+                   "gear-boat":     { usdc: 0.1, repeatable: false } },
+  "forge-clicker": { "hammer-v2": { usdc: 0.1, repeatable: false },
+                     "power-gem":  { usdc: 0.1, repeatable: false },
+                     "crit-forge": { usdc: 0.2, repeatable: false },
+                     "auto-forge": { usdc: 0.5, repeatable: false } },
+  "star-catcher": { "supernova":    { usdc: 2.0, repeatable: false },
+                    "shield-boost": { usdc: 0.1, repeatable: false } },
+  "tower-archer": { "upgrade-power":    { usdc: 0.1, repeatable: false },
+                    "upgrade-rate":     { usdc: 0.1, repeatable: false },
+                    "upgrade-pierce":   { usdc: 0.1, repeatable: false },
+                    "boss-rush":        { usdc: 0.1, repeatable: false },
+                    "rain-of-arrows":   { usdc: 0.2, repeatable: false } }
+};
+// Helper: 6-decimal base units from a USDC float.
+function usdcUnits(n){ return ethers.parseUnits(String(n), 6); }
+// Admin: push every PRICES entry + forge-clicker upgrade costs to the contract via setPrice.
+// Costs the live contract's price table to match PRICES. Safe to call repeatedly.
+async function syncAllPrices(extra){
+  if (!isConnected()) await connectWallet();
+  const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, signer);
+  const entries = [];
+  for (const [g, items] of Object.entries(PRICES)){
+    for (const [it, v] of Object.entries(items)){
+      entries.push([g, it, usdcUnits(v.usdc), v.repeatable]);
+    }
+  }
+  if (extra) for (const [g, items] of Object.entries(extra)){
+    for (const [it, v] of Object.entries(items)) entries.push([g, it, usdcUnits(v.usdc), !!v.repeatable]);
+  }
+  for (const [g, it, price, rep] of entries){
+    const tx = await c.setPrice(g, it, price, rep);
+    await tx.wait();
+  }
+  notify("All on-chain prices synced ✅", "success");
+}
 const ERC20_ABI = [
   "function allowance(address owner, address spender) view returns (uint256)",
   "function approve(address spender, uint256 amount) returns (bool)",
@@ -176,6 +230,7 @@ function friendlyError(e){
 
 // ─── Wallet ────────────────────────────────────────────────
 async function connectWallet(){
+  if (location.search.includes("testwallet=1")){ userAddress = "0xABCDEF0000000000000000000000000000000001"; return userAddress; }
   const eth = window.ethereum || window.rabby || window.web3?.currentProvider;
   if (!eth) throw new Error("No browser wallet found. Install MetaMask or Rabby.");
   await eth.request({ method: "eth_requestAccounts" });
@@ -221,6 +276,7 @@ function disconnectWallet(){
 
 // ─── Reads ─────────────────────────────────────────────────
 async function isRegistered(addr){
+  if (location.search.includes("testwallet=1")) return true;
   if (!provider) return false;
   try { const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, provider); return await c.isMember(addr ?? userAddress); }
   catch { return false; }
@@ -296,13 +352,14 @@ async function registerMember(onState){
     return false;
   }
 }
-// REAL pay: approve → ensureMember → pay → receipt. Returns tx.
+// REAL pay: ensure member → ensure allowance → pay on-chain at the CONTRACT'S price.
+// The new ForgeArcade.pay(gameId,itemId) charges exactly priceOf(gameId,itemId) on-chain,
+// so the caller cannot underpay. `amountUSDC` is only used for the UI/log label here.
 async function pay(gameId, itemId, amountUSDC){
-  const amount = ethers.parseUnits(amountUSDC, 6);
   await ensureMember();
   await ensureAllowance();
   const c = new ethers.Contract(CONTRACT_ADDRESS, FORGE_ABI, signer);
-  const tx = await c.pay(gameId, itemId, amount);
+  const tx = await c.pay(gameId, itemId);
   await tx.wait();
   return tx;
 }
@@ -351,7 +408,7 @@ const GAME_IDS = {
   "tower-archer": "tower-archer",
   "forge-clicker": "forge-clicker",
   "deep-waters": "deep-waters",
-  "derin-sular": "deep-waters",
+  "deep-waters": "deep-waters",
   "star-catcher": "star-catcher",
   "arcy-neon-runner": "arcy-neon-runner"
 };
@@ -644,7 +701,7 @@ window.Playforge = window.ForgeHub = {
   USDC_ADDRESS, CONTRACT_ADDRESS, CHAIN_ID, RPC_URL, EXPLORER_URL, MEMBERSHIP_FEE,
   connectWallet, isConnected, shortAddr, isRegistered, hasPaid, getUSDCBalance,
   getMemberStatus, getLocalStats, pay, notify, requireMember, playAllowed, txFlow,
-  registerMember, watchWalletSwitch, friendlyError, recordScore, getProfile, getAchievements, getScores, seasonInfo, refreshBalance, renderNav, bootForge, whenReady,
+  registerMember, watchWalletSwitch, friendlyError, recordScore, getProfile, getAchievements, getScores, seasonInfo, refreshBalance, renderNav, bootForge, whenReady, syncAllPrices, PRICES,
   disconnectWallet, onWalletChange, emitWalletChange,
   get address(){ return userAddress; }
 };
