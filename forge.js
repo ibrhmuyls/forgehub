@@ -111,12 +111,12 @@ function recordTx({ kind, gameId, itemId, amountUSDC, txHash }){
 
 // ─── Achievements (real, state-based) ──────────────────────
 const FH_ACHIEVEMENTS = [
-  { id: "first-play", em: "🎮", title: "First Steps", desc: "Play your first game." },
-  { id: "spender",    em: "💸", title: "Spender",      desc: "Spend 1 USDC on-chain." },
-  { id: "whale",      em: "🐋", title: "Whale",        desc: "Spend 5 USDC on-chain." },
-  { id: "member",     em: "⚒",  title: "Forge Member", desc: "Register as a Playforge member." },
-  { id: "gamer",      em: "🕹️", title: "Gamer",        desc: "Play 3 different games." },
-  { id: "scorer",     em: "🏆", title: "High Scorer",  desc: "Reach 1000 points in any game." }
+  { id: "first-play", em: "First_Steps_icon.png", title: "First Steps", desc: "Play your first game." },
+  { id: "spender",    em: "moneyspender_icon.png", title: "Spender",      desc: "Spend 1 USDC on-chain." },
+  { id: "whale",      em: "whale_icon.png", title: "Whale",        desc: "Spend 5 USDC on-chain." },
+  { id: "member",     em: "forgemember_icon.png", title: "Forge Member", desc: "Register as a Playforge member." },
+  { id: "gamer",      em: "gamer_icon.png", title: "Gamer",        desc: "Play 3 different games." },
+  { id: "scorer",     em: "high_scorer_icon.png", title: "High Scorer",  desc: "Reach 1000 points in any game." }
 ];
 function getAchievements(){
   const p = getProfile();
@@ -441,7 +441,7 @@ function buildNav(){
   nav.setAttribute("aria-label", "Primary");
   nav.innerHTML = `
     <div class="nav-inner">
-      <a class="fh-brand" href="/index.html"><span class="mark">${FH_LOGO_SVG}</span> Playforge</a>
+      <a class="fh-brand" href="/index.html"><img class="mark" src="PlayForgeMain_icon.png" alt="" /> Playforge</a>
       <button class="nav-burger" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div class="nav-links" id="fhNavLinks">
         ${FH_PAGES.map(p => `<a href="${fhHref(p.href)}" class="${p.id === page ? "active" : ""}" aria-current="${p.id === page ? "page" : "false"}"><span class="nav-ic" aria-hidden="true">${p.icon}</span> <span class="nav-txt">${p.label}</span></a>`).join("")}

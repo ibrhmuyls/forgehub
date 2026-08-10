@@ -132,7 +132,7 @@
 
     // Achievements
     document.getElementById("achGrid").innerHTML = ForgeHub.getAchievements().map(a=>
-      <div class="ach ${a.done?'done':''}"><div class="em">${a.em}</div><div><h4>${a.title} ${a.done?'<span class="pill ok">unlocked</span>':''}</h4><p>${a.desc}</p></div></div>`).join("");
+      <div class="ach ${a.done?'done':''}"><div class="em"><img src="${a.em}" alt="${a.title}" style="width:100%;height:100%;object-fit:contain"></div><div><h4>${a.title} ${a.done?'<span class="pill ok">unlocked</span>':''}</h4><p>${a.desc}</p></div></div>`).join("");
   }
   // Initial render — wait for bootForge's auto-connect to settle so a pre-connected
   // wallet is detected immediately (otherwise the page flashes "connect your wallet").
