@@ -87,6 +87,12 @@
   <canvas id="game"></canvas>
   <button id="muteBtn" title="Sound on/off">♪</button>
 
+  <!-- In-game store: buy boosts DURING play (corner, non-blocking) -->
+  <div id="ingameStore" style="position:absolute;top:92px;left:14px;display:none;flex-direction:column;gap:8px;z-index:6;background:rgba(10,14,32,.55);border:1px solid rgba(124,92,255,.22);border-radius:14px;padding:10px;backdrop-filter:blur(8px);max-width:170px;">
+    <button class="btn boost" id="ingameShieldBtn" style="font-size:13px;padding:9px 16px;">🛡 Shield — 0.1 USDC <span class="note">1 hit block</span></button>
+    <button class="btn super" id="ingameSuperBtn" style="font-size:13px;padding:9px 16px;">💥 Supernova — 2 USDC <span class="note">clear bombs</span></button>
+  </div>
+
   <div id="startScreen" class="overlay">
     <h1>★ STAR CATCHER ★</h1>
     <div class="sub">Move with <b>mouse</b>, <b>arrow keys</b>, <b>WASD</b>, or <b>touch</b>.
@@ -422,20 +428,23 @@
   function startGame() {
     ensureAudio(); reset(); state = STATE.PLAY;
     startScreen.classList.add("hidden"); gameOverScreen.classList.add("hidden"); muteBtn.classList.add("show");
+    ingameStore.style.display = "flex";
     if (window.__shieldBoost) { shield = 8; window.__shieldBoost = false; }
     lastTime = performance.now(); requestAnimationFrame(loop);
   }
 
   // Supernova: clears all bombs on screen + grants 3s shield, costs 2 USDC.
-  async function buySupernova() {
+  async function buySupernova(btn) {
     try {
       if (typeof ForgeHub === "undefined") { alert("Wallet not loaded."); return; }
       const ok = await ForgeHub.txFlow({
         gameId: "star-catcher", itemId: "supernova", amountUSDC: "2", label: "Supernova — 2 USDC",
-        onConfirmed: () => { window.__supernovaCharged = true; ForgeHub.notify("Supernova loaded! Active when the game starts.", "success"); }
+        onConfirmed: () => {
+          if (state === STATE.PLAY) { triggerSupernova(); ForgeHub.notify("Supernova fired — bombs cleared!", "success"); }
+          else { window.__supernovaCharged = true; ForgeHub.notify("Supernova loaded! Active when the game starts.", "success"); }
+        }
       });
-      const b = document.getElementById("superBtn");
-      if (ok && b) { b.textContent = "✅ Supernova ready"; b.disabled = true; }
+      if (ok && btn) { const orig = btn.innerHTML; btn.innerHTML = "✅ Supernova ready"; btn.disabled = true; setTimeout(() => { btn.disabled = false; btn.innerHTML = orig; }, 1600); }
     } catch (e) { ForgeHub.notify("Payment failed: " + (e.message || e).slice(0, 60), "error"); }
   }
   function triggerSupernova() {
@@ -445,15 +454,17 @@
     popup(player.x, player.y - 30, "SUPERNOVA!", "#ff8ad8");
   }
 
-  async function buyShieldBoost() {
+  async function buyShieldBoost(btn) {
     try {
       if (typeof ForgeHub === "undefined") { alert("Wallet not loaded."); return; }
       const ok = await ForgeHub.txFlow({
         gameId: "star-catcher", itemId: "shield-boost", amountUSDC: "0.1", label: "Shield Boost — 0.1 USDC",
-        onConfirmed: () => { window.__shieldBoost = true; ForgeHub.notify("Shield Boost ready! Active when the game starts.", "success"); }
+        onConfirmed: () => {
+          if (state === STATE.PLAY) { shield = 8; ForgeHub.notify("Shield active — 1 free hit!", "success"); }
+          else { window.__shieldBoost = true; ForgeHub.notify("Shield Boost ready! Active when the game starts.", "success"); }
+        }
       });
-      const b = document.getElementById("shieldBoostBtn");
-      if (ok && b) { b.textContent = "✅ Shield Boost ready"; b.disabled = true; }
+      if (ok && btn) { const orig = btn.innerHTML; btn.innerHTML = "✅ Shield ready"; btn.disabled = true; setTimeout(() => { btn.disabled = false; btn.innerHTML = orig; }, 1600); }
     } catch (e) { ForgeHub.notify("Payment failed: " + (e.message || e).slice(0, 60), "error"); }
   }
 
@@ -485,6 +496,7 @@
       ForgeHub.recordScore("star-catcher", score, { combo: bestCombo });
     }
     gameOverScreen.classList.remove("hidden"); muteBtn.classList.remove("show");
+    ingameStore.style.display = "none";
   }
 
   startBtn.addEventListener("click", () => {
@@ -495,8 +507,14 @@
     if (window.__supernovaCharged) { supernova = 0.1; window.__supernovaCharged = false; }
     startGame();
   });
-  document.getElementById("shieldBoostBtn").addEventListener("click", buyShieldBoost);
-  document.getElementById("superBtn").addEventListener("click", buySupernova);
+  document.getElementById("shieldBoostBtn").addEventListener("click", (e) => buyShieldBoost(e.currentTarget));
+  document.getElementById("superBtn").addEventListener("click", (e) => buySupernova(e.currentTarget));
+
+  // In-game store (visible DURING play, corner of screen)
+  const ingameStore = document.getElementById("ingameStore");
+  document.getElementById("ingameShieldBtn").addEventListener("click", (e) => buyShieldBoost(e.currentTarget));
+  document.getElementById("ingameSuperBtn").addEventListener("click", (e) => buySupernova(e.currentTarget));
+
   renderLeaderboard();
   resize();
 })();
