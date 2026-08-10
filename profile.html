@@ -131,15 +131,18 @@
       : '<div class="pt-empty">No transactions yet.</div>';
 
     // Achievements
-    document.getElementById("achGrid").innerHTML = ForgeHub.getAchievements().map(a=>`
+    document.getElementById("achGrid").innerHTML = ForgeHub.getAchievements().map(a=>
       <div class="ach ${a.done?'done':''}"><div class="em">${a.em}</div><div><h4>${a.title} ${a.done?'<span class="pill ok">unlocked</span>':''}</h4><p>${a.desc}</p></div></div>`).join("");
   }
+  // Initial render — wait for bootForge's auto-connect to settle so a pre-connected
+  // wallet is detected immediately (otherwise the page flashes "connect your wallet").
+  if (ForgeHub.whenReady) await ForgeHub.whenReady;
   render();
   // re-render after wallet connect (nav auto-renders)
   const _r = ForgeHub.renderNav;
   ForgeHub.renderNav = function(){ _r(); render(); };
   // re-render on any wallet switch / disconnect / connect
   ForgeHub.onWalletChange(() => render());
-</script>
+}
 </body>
 </html>

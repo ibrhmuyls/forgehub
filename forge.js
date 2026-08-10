@@ -630,17 +630,21 @@ function bootForge(){
     eth.on?.("disconnect", () => { disconnectWallet(); renderNav(); emitWalletChange(); });
     eth.on?.("chainChanged", () => { connectWallet().then(refreshBalance).then(renderNav).then(emitWalletChange).catch(()=>{}); });
   }
+  _forgeReadyResolve && _forgeReadyResolve();
 }
 
 // ─── Wallet change pub/sub (so pages re-render on connect/switch/disconnect) ──
 const _walletListeners = new Set();
 function onWalletChange(cb){ if (typeof cb === "function") _walletListeners.add(cb); return () => _walletListeners.delete(cb); }
 function emitWalletChange(){ _walletListeners.forEach(cb => { try { cb(userAddress); } catch(e){} }); }
+// Resolves once bootForge has finished its initial wallet auto-connect attempt,
+// so pages can safely render after the connected state is known.
+let _forgeReadyResolve; const whenReady = new Promise(r => { _forgeReadyResolve = r; });
 window.Playforge = window.ForgeHub = {
   USDC_ADDRESS, CONTRACT_ADDRESS, CHAIN_ID, RPC_URL, EXPLORER_URL, MEMBERSHIP_FEE,
   connectWallet, isConnected, shortAddr, isRegistered, hasPaid, getUSDCBalance,
   getMemberStatus, getLocalStats, pay, notify, requireMember, playAllowed, txFlow,
-  registerMember, watchWalletSwitch, friendlyError, recordScore, getProfile, getAchievements, getScores, seasonInfo, refreshBalance, renderNav, bootForge,
+  registerMember, watchWalletSwitch, friendlyError, recordScore, getProfile, getAchievements, getScores, seasonInfo, refreshBalance, renderNav, bootForge, whenReady,
   disconnectWallet, onWalletChange, emitWalletChange,
   get address(){ return userAddress; }
 };
