@@ -39,11 +39,21 @@
 html,body{margin:0;}
 body{
   font-family:var(--font);
-  background:
-    radial-gradient(1100px 620px at 82% -12%,rgba(61,220,151,.08),transparent 60%),
-    radial-gradient(1000px 560px at 6% 0%,rgba(124,92,255,.12),transparent 55%),
-    radial-gradient(900px 700px at 50% 120%,rgba(177,140,255,.07),transparent 60%),
-    var(--bg);
+  position:relative;
+  background-color:var(--bg);
+  background-image:
+    /* edge ambient glows (subtle, bleeding inward from left/right) */
+    radial-gradient(60vw 60vh at 0% 8%, rgba(124,92,255,.10), transparent 60%),
+    radial-gradient(55vw 55vh at 100% 4%, rgba(61,220,151,.07), transparent 62%),
+    radial-gradient(50vw 50vh at 0% 100%, rgba(59,140,255,.08), transparent 60%),
+    radial-gradient(50vw 50vh at 100% 100%, rgba(177,140,255,.07), transparent 62%),
+    /* top + bottom center soft haze */
+    radial-gradient(1200px 700px at 50% -10%, rgba(124,92,255,.08), transparent 60%),
+    radial-gradient(1100px 800px at 50% 110%, rgba(61,220,151,.06), transparent 60%),
+    /* very faint dot grid for texture (kept extremely low opacity) */
+    radial-gradient(circle at 1px 1px, rgba(140,160,210,.05) 1px, transparent 0);
+  background-size:auto,auto,auto,auto,auto,auto, 34px 34px;
+  background-repeat:no-repeat;
   color:var(--txt);
   min-height:100vh;
   -webkit-font-smoothing:antialiased;
