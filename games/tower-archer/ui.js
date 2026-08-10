@@ -166,36 +166,13 @@ function initApp() {
     enforceAccessGate();
 }
 
-// Block entry for non-members (Arcy is the only free game).
+// Non-blocking membership notice: game loads for everyone; purchases route through txFlow.
 async function enforceAccessGate() {
     if (typeof ForgeHub === 'undefined') return;
     try {
         const allowed = await ForgeHub.playAllowed('tower-archer');
-        if (allowed) return;
-        const start = document.getElementById('start-screen');
-        const wrap = document.getElementById('app');
-        if (start) start.innerHTML =
-            '<div style="text-align:center;padding:40px;color:#e8ecff">' +
-            '<h2>Join Playforge to play</h2>' +
-            '<p style="opacity:0.7">Tower Archer is a members-only game. Register once (1 USDC) to unlock all games.</p>' +
-            '<button id="gateRegister" style="display:inline-block;margin-top:14px;padding:12px 24px;border:0;border-radius:999px;background:linear-gradient(90deg,#7c5cff,#b18cff);color:#08110a;font-weight:600;cursor:pointer">Register · 1 USDC</button>' +
-            '</div>';
-        const rb = document.getElementById('gateRegister');
-        if (rb) rb.addEventListener('click', async () => {
-          if (rb.disabled) return;
-          rb.disabled = true;
-          const orig = rb.textContent;
-          try {
-            const ok = await ForgeHub.registerMember((stage) => {
-              const map = { connect:'Connecting…', approve:'Approving…', register:'Confirm in wallet…', confirm:'Registering…', done:'✓ Member!', member:'✓ Already a member', error:orig };
-              if (map[stage]) rb.textContent = (stage==='done'||stage==='member') ? map[stage] : '⏳ ' + map[stage];
-            });
-            if (ok === 'member'){ ForgeHub.notify("You're already a Playforge member — go play!", "info"); rb.disabled = false; rb.textContent = orig; }
-            else if (ok){ location.reload(); }
-            else { rb.disabled = false; rb.textContent = orig; }
-          } catch(e){ ForgeHub.notify(e.message || String(e), 'error'); rb.disabled = false; rb.textContent = orig; }
-        });
-    } catch (e) { /* fall through; start button will gate again */ }
+        if (!allowed) ForgeHub.notify("Connect a wallet to buy upgrades with USDC — free play works without it.", "info");
+    } catch (e) { /* non-fatal */ }
 }
 
 if (document.readyState === 'loading') {

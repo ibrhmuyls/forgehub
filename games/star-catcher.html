@@ -121,14 +121,6 @@
   </div>
 </div>
 
-<div id="forge-gate" style="display:none;position:fixed;inset:0;z-index:9999;background:#05060fee;backdrop-filter:blur(6px);align-items:center;justify-content:center;flex-direction:column;gap:16px;text-align:center;color:#e8ecff;font-family:system-ui,sans-serif;">
-  <div style="display:grid;place-items:center;gap:4px;margin-bottom:6px;">
-    <svg viewBox="0 0 24 24" fill="none" stroke="url(#scGateGrad)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:40px;height:40px;"><defs><linearGradient id="scGateGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7c5cff"/><stop offset="1" stop-color="#3ddc97"/></linearGradient></defs><path d="M4 8h16l-2 4H6L4 8z"/><path d="M6 12h12l-1 3H7L6 12z"/><path d="M10 15v4M14 15v4"/></svg>
-    <div style="font-size:26px;font-weight:700;background:linear-gradient(90deg,#7c5cff,#3ddc97);-webkit-background-clip:text;background-clip:text;color:transparent;">Playforge</div>
-  </div>
-  <div style="max-width:420px;line-height:1.6;">This game is part of the Playforge platform. You must join first to play (1 USDC testnet).</div>
-  <a href="../index.html" style="background:linear-gradient(135deg,#7c5cff,#a06bff);color:#08110a;padding:12px 24px;border-radius:10px;font-weight:700;text-decoration:none;">Go to Hub &amp; Join</a>
-</div>
 <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
 <script src="../forge.js"></script>
 <script src="../platform.js"></script>
@@ -145,45 +137,6 @@
   const bestScoreEl = document.getElementById("bestScore");
   const finalComboEl = document.getElementById("finalCombo");
   const muteBtn = document.getElementById("muteBtn");
-
-  // ─── Playforge access gate: Star Catcher requires membership (1 USDC) ───
-  if (typeof ForgeHub !== "undefined") {
-    try {
-      const allowed = await ForgeHub.playAllowed("star-catcher");
-      if (!allowed) {
-        document.getElementById("wrap").innerHTML =
-          '<div id="gateBox" style="text-align:center;padding:40px;color:#e8ecff">' +
-          "<h2>Join Playforge to play</h2>" +
-          '<p style="opacity:0.7">Star Catcher is a members-only game. Register once (1 USDC) to unlock all games.</p>' +
-          '<button id="gateRegister" style="display:inline-block;margin-top:14px;padding:12px 24px;border:0;border-radius:999px;background:linear-gradient(90deg,#7c5cff,#b18cff);color:#08110a;font-weight:600;cursor:pointer">Register · 1 USDC</button>' +
-          '<div id="gateMsg" style="margin-top:14px;min-height:18px;font-size:13px;color:#ff7590"></div>' +
-          "</div>";
-        const rb = document.getElementById('gateRegister');
-        const msg = document.getElementById('gateMsg');
-        if (rb) rb.addEventListener('click', async () => {
-          if (rb.disabled) return;
-          rb.disabled = true;
-          const orig = rb.textContent;
-          if (msg) msg.textContent = '';
-          try {
-            const ok = await ForgeHub.registerMember((stage) => {
-              const map = { connect:'Connecting…', approve:'Approving…', register:'Confirm in wallet…', confirm:'Registering…', done:'✓ Member!', member:'✓ Already a member', error:orig };
-              if (map[stage]) rb.textContent = (stage==='done'||stage==='member') ? map[stage] : '⏳ ' + map[stage];
-            });
-            if (ok === 'member'){ if (msg) msg.textContent = ''; ForgeHub.notify("You're already a Playforge member — go play!", "info"); rb.disabled = false; rb.textContent = orig; }
-            else if (ok){ location.reload(); }
-            else { rb.disabled = false; rb.textContent = orig; }
-          } catch(e){
-            const m = (e && e.message) ? e.message : String(e);
-            if (msg) msg.textContent = m.slice(0, 90);
-            ForgeHub.notify(m.slice(0, 80), 'error');
-            rb.disabled = false; rb.textContent = orig;
-          }
-        });
-        return;
-      }
-    } catch (e) { /* fall through; forge.js will gate on first payment */ }
-  }
 
   // ─── Wallet switch guard: freeze + warn if account changes mid-game ───
   let _scAddr = ForgeHub.address || null;

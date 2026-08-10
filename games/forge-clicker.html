@@ -117,34 +117,10 @@
     if (window.ethereum) {
       try { const a = await window.ethereum.request({method:"eth_accounts"}); if (a.length) await ForgeHub.connectWallet(); } catch {}
     }
-    if (!ForgeHub.address) { showGate("Connect your wallet to forge."); return; }
-    const allowed = await ForgeHub.playAllowed("forge-clicker");
-    if (!allowed) {
-      showGate("You are not a Playforge member yet. <button id='gateRegister' style='color:var(--acc2);background:none;border:1px solid var(--acc2);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700'>Register · 1 USDC</button><div id='gateMsg' style='color:#ff7590;font-size:13px;margin-top:10px;min-height:16px'></div>");
-      const rb = document.getElementById("gateRegister");
-      if (rb) rb.addEventListener("click", async () => {
-        if (rb.disabled) return;
-        rb.disabled = true;
-        const orig = rb.textContent;
-        const gm = document.getElementById("gateMsg");
-        if (gm) gm.textContent = "";
-        try {
-          const ok = await ForgeHub.registerMember((stage) => {
-            const map = { connect:'Connecting…', approve:'Approving…', register:'Confirm in wallet…', confirm:'Registering…', done:'✓ Member!', member:'✓ Already a member', error:orig };
-            if (map[stage]) rb.textContent = (stage==='done'||stage==='member') ? map[stage] : '⏳ ' + map[stage];
-          });
-          if (ok === 'member'){ ForgeHub.notify("You're already a Playforge member — go play!", "info"); rb.disabled = false; rb.textContent = orig; }
-          else if (ok){ location.reload(); }
-          else { rb.disabled = false; rb.textContent = orig; }
-        } catch(e){
-          const m = (e && e.message) ? e.message : String(e);
-          const gm2 = document.getElementById("gateMsg");
-          if (gm2) gm2.textContent = m.slice(0, 90);
-          ForgeHub.notify(m.slice(0, 80), "error");
-          rb.disabled = false; rb.textContent = orig;
-        }
-      });
-      return;
+    // Game loads for everyone. Membership-gated purchases route through txFlow,
+    // which prompts for wallet connect + register only when the player buys.
+    if (!ForgeHub.address || !(await ForgeHub.playAllowed("forge-clicker"))) {
+      ForgeHub.notify("Connect a wallet to forge with USDC — free play works without it.", "info");
     }
 
     // ─── Wallet switch guard ───
