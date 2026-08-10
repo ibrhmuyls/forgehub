@@ -63,16 +63,13 @@ contract ForgeArcade {
     // ---------------------------------------------------------------------
     error ZeroAddress();
     error Unauthorized();
-    error NotOwner();
     error NotMember();
     error AlreadyMember();
     error AlreadyPaid();      // one-time item already purchased
     error PaymentFailed();
     error ContractPaused();
     error InvalidAmount();
-    error ItemNotFound();        // priceOf returned 0 and item is not registered
     error ItemNotPriced();       // priceOf == 0 for a registered item (misconfig)
-    error AlreadyConfigured();   // setRepeatable/setPrice called redundantly (info-only)
 
     // ---------------------------------------------------------------------
     // Events
