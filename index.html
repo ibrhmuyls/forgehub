@@ -31,15 +31,23 @@
     filter:saturate(1.05);
   }
   .hero::after{
-    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.045;
-    background-image:
-      linear-gradient(rgba(160,180,255,.6) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(160,180,255,.6) 1px, transparent 1px);
-    background-size:46px 46px;
-    -webkit-mask-image:radial-gradient(80% 70% at 60% 40%, #000 0%, transparent 80%);
-    mask-image:radial-gradient(80% 70% at 60% 40%, #000 0%, transparent 80%);
+    content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+    overflow:hidden;
+  }
+  /* Animated aurora backdrop — soft drifting color clouds (no static grid). */
+  .hero-aurora{position:absolute;inset:-15% -10%;z-index:0;pointer-events:none;overflow:hidden;filter:saturate(1.1);}
+  .hero-aurora .aurora{position:absolute;border-radius:50%;filter:blur(60px);opacity:.75;mix-blend-mode:screen;}
+  .hero-aurora .a1{width:46vw;height:46vw;left:-6%;top:-10%;background:radial-gradient(circle at 50% 50%, rgba(124,92,255,.55), transparent 65%);animation:auroraA 26s ease-in-out infinite;}
+  .hero-aurora .a2{width:40vw;height:40vw;right:-8%;top:4%;background:radial-gradient(circle at 50% 50%, rgba(61,220,151,.40), transparent 65%);animation:auroraB 32s ease-in-out infinite;}
+  .hero-aurora .a3{width:38vw;height:38vw;left:28%;bottom:-18%;background:radial-gradient(circle at 50% 50%, rgba(59,140,255,.42), transparent 65%);animation:auroraC 38s ease-in-out infinite;}
+  @keyframes auroraA{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(8vw,6vh) scale(1.12);}}
+  @keyframes auroraB{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(-7vw,5vh) scale(1.1);}}
+  @keyframes auroraC{0%,100%{transform:translate(0,0) scale(1);}50%{transform:translate(5vw,-7vh) scale(1.14);}}
+  @media(prefers-reduced-motion:reduce){
+    .hero-aurora .aurora{animation:none;}
   }
   .hero > *{position:relative;z-index:1;}
+  .hero > .hero-aurora{position:absolute;z-index:0;}
   .hero .eyebrow{color:var(--mut2);font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:800;margin-bottom:14px;}
   .hero h1{font-size:clamp(36px,6vw,62px);letter-spacing:-.02em;line-height:1.05;max-width:16ch;}
   .hero p.lead{color:var(--mut);font-size:18px;max-width:62ch;margin-top:18px;}
@@ -147,6 +155,11 @@
 
   <!-- HERO -->
   <section class="hero">
+    <div class="hero-aurora" aria-hidden="true">
+      <span class="aurora a1"></span>
+      <span class="aurora a2"></span>
+      <span class="aurora a3"></span>
+    </div>
     <div class="hero-grid">
       <div class="hero-text">
         <div class="brand-head">

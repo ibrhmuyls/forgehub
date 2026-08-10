@@ -94,6 +94,19 @@ let gameOver = false;
 let jumpKeyHeld = false;
 let scrollX = 0;
 
+const ARCY_GAME_ID = "arcy-neon-runner";
+
+// Submit the run's score to the on-chain leaderboard (local ledger).
+// Called when the run ends (lives hit 0). Safe if wallet/not connected.
+function submitArcyScore(){
+  try {
+    if (window.ForgeHub && typeof ForgeHub.recordScore === "function"){
+      const score = Math.round(gold + (level - 1) * 100); // gold + level bonus
+      ForgeHub.recordScore(ARCY_GAME_ID, score, { level: level, gold: Math.round(gold) });
+    }
+  } catch(e){ /* non-fatal: leaderboard offline, run still ends */ }
+}
+
 let gold = 0;
 let energy = 1000;
 let energyMax = 1000;
