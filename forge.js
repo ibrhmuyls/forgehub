@@ -42,27 +42,6 @@ const FORGE_ABI = [
 // amountUSDC is ONLY used for the UI label; the contract enforces the real price on-chain.
 // Repeatable items (consumables/subscriptions) use paidCount; one-time unlocks use paid.
 const PRICES = {
-  "deep-waters": { "golden-lure":   { usdc: 0.1, repeatable: false },
-                   "mystery-crate": { usdc: 0.2, repeatable: false },
-                   "gear-rod":      { usdc: 0.1, repeatable: false },
-                   "gear-reel":     { usdc: 0.1, repeatable: false },
-                   "gear-boat":     { usdc: 0.1, repeatable: false } },
-  "forge-clicker": { "hammer-v2": { usdc: 0.1, repeatable: false },
-                     "power-gem":  { usdc: 0.1, repeatable: false },
-                     "crit-forge": { usdc: 0.2, repeatable: false },
-                     "auto-forge": { usdc: 0.5, repeatable: false } },
-  "star-catcher": { "supernova":    { usdc: 2.0, repeatable: false },
-                    "shield-boost": { usdc: 0.1, repeatable: false } },
-  "tower-archer": { "upgrade-speed":      { usdc: 0.01, repeatable: true },
-                    "upgrade-power":     { usdc: 0.01, repeatable: true },
-                    "upgrade-pierce":    { usdc: 0.02, repeatable: true },
-                    "upgrade-multi":     { usdc: 0.02, repeatable: true },
-                    "upgrade-extra_arrow":{ usdc: 0.01, repeatable: true },
-                    "upgrade-energy":    { usdc: 0.02, repeatable: true },
-                    "upgrade-life":      { usdc: 0.01, repeatable: true },
-                    "boss-rush":         { usdc: 0.1,  repeatable: false },
-                    "rain-of-arrows":    { usdc: 0.2,  repeatable: false } },
-};
 // Helper: 6-decimal base units from a USDC float.
 function usdcUnits(n){ return ethers.parseUnits(String(n), 6); }
 // Admin: push every PRICES entry + forge-clicker upgrade costs to the contract via setPrice.
@@ -411,8 +390,6 @@ const FREE_GAMES = new Set(["arcy-neon-runner", "arcy"]);
 const GAME_IDS = {
   "tower-archer": "tower-archer",
   "forge-clicker": "forge-clicker",
-  "deep-waters": "deep-waters",
-  "deep-waters": "deep-waters",
   "star-catcher": "star-catcher",
   "arcy-neon-runner": "arcy-neon-runner"
 };
