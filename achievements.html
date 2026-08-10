@@ -28,15 +28,15 @@
     const list = ForgeHub.getAchievements();
     grid.innerHTML = list.map(a => `
       <div class="ach ${a.done?'done':''}">
-        <div class="em">${a.em}</div>
+        <div class="em"><img src="${a.em}" alt="${a.title}" style="width:100%;height:100%;object-fit:contain"></div>
         <div><h4>${a.title} ${a.done?'<span class="pill ok">unlocked</span>':''}</h4><p>${a.desc}</p></div>
       </div>`).join("");
     const p = ForgeHub.getProfile();
     const done = list.filter(a=>a.done).length;
     const xp = p.xp || 0, level = p.level || 1;
     document.getElementById("achProgress").innerHTML = `
-      <div class="pt-row"><span class="k">Player level</span><span class="v">${level}</span></div>
-      <div class="pt-row"><span class="k">Experience</span><span class="v">${xp} XP</span></div>
+      <div class="pt-row"><span class="k">Player level</span> <span class="v">${level}</span></div>
+      <div class="pt-row"><span class="k">Experience</span> <span class="v">${xp} XP</span></div>
       <div style="margin:14px 0 6px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:6px"><span>Level ${level}</span><span>Level ${level+1}</span></div><div class="bar"><i style="width:${Math.min(100,(xp%100))}%"></i></div></div>
       <div class="pt-row"><span class="k">Achievements</span><span class="v">${done} / ${list.length}</span></div>`;
   }
