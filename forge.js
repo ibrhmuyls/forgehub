@@ -158,6 +158,22 @@ function notify(message, kind = "info", opts = {}){
 }
 function escapeHtml(s){ return String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c])); }
 
+// Turn a raw wallet/contract error into a clean, user-facing message.
+function friendlyError(e){
+  const raw = (e && (e.shortMessage || e.message || e.reason || (e.error && (e.error.message || e.error.reason)) || String(e))) || "Unknown error";
+  const s = String(raw);
+  if (/4001|user rejected|user denied|rejected action|rejected the request|denied transaction/i.test(s)) return "Action cancelled in wallet.";
+  if (/already (a )?member|already registered/i.test(s)) return "You're already a Playforge member.";
+  if (/insufficient (usdc )?balance|erc20: transfer amount exceeds|exceeds balance/i.test(s)) return "Insufficient USDC balance to complete this.";
+  if (/allowance|approval/i.test(s) && /exceeds/i.test(s)) return "USDC approval failed — check your balance.";
+  if (/wrong network|chainid|unrecognized chain|switch to/i.test(s)) return "Wrong network — please switch to Arc Testnet.";
+  if (/not a member|requires membership|not registered/i.test(s)) return "Playforge membership required (1 USDC).";
+  if (/user disconnected|disconnected/i.test(s)) return "Wallet disconnected.";
+  if (/network|rpc|timeout|failed to fetch|502|503/i.test(s)) return "Network error — please try again.";
+  const cleaned = s.replace(/\{[\s\S]*\}/g, "").replace(/\s+/g, " ").trim();
+  return (cleaned.length > 4 && cleaned.length <= 120) ? cleaned : "Transaction failed. Please try again.";
+}
+
 // ─── Wallet ────────────────────────────────────────────────
 async function connectWallet(){
   const eth = window.ethereum || window.rabby || window.web3?.currentProvider;
@@ -276,7 +292,8 @@ async function registerMember(onState){
     return true;
   } catch (e) {
     set('error');
-    throw e;
+    notify(friendlyError(e), "error");
+    return false;
   }
 }
 // REAL pay: approve → ensureMember → pay → receipt. Returns tx.
@@ -350,7 +367,7 @@ async function playAllowed(gameId){
   if (FREE_GAMES.has(gid)) return true;
   if (!isConnected()){
     try { await connectWallet(); renderNav(); }
-    catch(e){ notify(e.message||String(e), "error"); return false; }
+    catch(e){ notify(friendlyError(e), "error"); return false; }
   }
   try {
     const m = await isRegistered(userAddress);
@@ -358,8 +375,7 @@ async function playAllowed(gameId){
     notify("This game requires Playforge membership (1 USDC). Connect a wallet and register to play.", "warn");
     return false;   // block — no automatic registration
   } catch(e){
-    const msg = (e && e.message) ? e.message : String(e);
-    notify("Membership check failed: " + msg.slice(0, 90), "error");
+    notify(friendlyError(e), "error");
     return false;
   }
 }
@@ -473,7 +489,7 @@ async function renderNav(){
       <a class="btn ghost sm" href="${fhHref("games.html")}">Browse Games</a>`;
     right.querySelector("#fhConnect").addEventListener("click", async () => {
       try { await connectWallet(); renderNav(); await refreshBalance(); }
-      catch(e){ notify(e.message||String(e), "error"); }
+      catch(e){ notify(friendlyError(e), "error"); }
     });
   }
   // Hero CTA — single clear action. Nav already holds Connect Wallet, so the hero never duplicates it.
@@ -592,8 +608,9 @@ function bootForge(){
   enablePageTransitions();
   // Swallow stray rejections (e.g. user closing wallet popup) so they never surface as phantom errors.
   window.addEventListener("unhandledrejection", (e) => {
-    const m = (e.reason && (e.reason.message || e.reason)) + "";
-    if (!/4001|User rejected|No browser wallet/i.test(m)) console.warn("Playforge unhandled:", m.slice(0,120));
+    const m = friendlyError(e && e.reason ? e.reason : e);
+    // Only log non-user-initiated cancellations; never show raw dumps to the user.
+    if (!/cancelled|disconnected/i.test(m)) console.warn("Playforge unhandled:", m);
     e.preventDefault && e.preventDefault();
   });
   const eth = window.ethereum || window.rabby || window.web3?.currentProvider;
@@ -623,7 +640,7 @@ window.Playforge = window.ForgeHub = {
   USDC_ADDRESS, CONTRACT_ADDRESS, CHAIN_ID, RPC_URL, EXPLORER_URL, MEMBERSHIP_FEE,
   connectWallet, isConnected, shortAddr, isRegistered, hasPaid, getUSDCBalance,
   getMemberStatus, getLocalStats, pay, notify, requireMember, playAllowed, txFlow,
-  registerMember, watchWalletSwitch, recordScore, getProfile, getAchievements, getScores, seasonInfo, refreshBalance, renderNav, bootForge,
+  registerMember, watchWalletSwitch, friendlyError, recordScore, getProfile, getAchievements, getScores, seasonInfo, refreshBalance, renderNav, bootForge,
   disconnectWallet, onWalletChange, emitWalletChange,
   get address(){ return userAddress; }
 };
