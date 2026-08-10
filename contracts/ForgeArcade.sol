@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 pragma solidity 0.8.28;
 
-/// @title ForgeHub — serverless on-chain payment ledger for a browser-game platform.
 /// @notice A single, dependency-free, Remix-deployable contract. It does NOT decide game
 ///         logic. It records two facts on-chain:
 ///           1. membership  — a player paid the one-time registration fee
@@ -29,9 +28,20 @@ pragma solidity 0.8.28;
 ///      "built on Arc Testnet"; USDC is a trademark of Circle.
 
 // ---------------------------------------------------------------------------
+// Errors (global scope so both the library and the contract can reference them)
+// ---------------------------------------------------------------------------
+error PaymentFailed();
+
+// ---------------------------------------------------------------------------
 // Minimal safe ERC-20 interaction (no external dependency).
 // Works whether the token returns bool or reverts/returns nothing.
 // ---------------------------------------------------------------------------
+interface IERC20 {
+    function transferFrom(address from, address to, uint256 amount) external returns (bool);
+    function balanceOf(address account) external view returns (uint256);
+    function allowance(address owner, address spender) external view returns (uint256);
+}
+
 library SafeERC20 {
     function safeTransferFrom(
         IERC20 token,
@@ -51,12 +61,6 @@ library SafeERC20 {
     }
 }
 
-interface IERC20 {
-    function transferFrom(address from, address to, uint256 amount) external returns (bool);
-    function balanceOf(address account) external view returns (uint256);
-    function allowance(address owner, address spender) external view returns (uint256);
-}
-
 contract ForgeArcade {
     // ---------------------------------------------------------------------
     // Errors (descriptive, no string requires)
@@ -66,7 +70,6 @@ contract ForgeArcade {
     error NotMember();
     error AlreadyMember();
     error AlreadyPaid();      // one-time item already purchased
-    error PaymentFailed();
     error ContractPaused();
     error InvalidAmount();
     error ItemNotPriced();       // priceOf == 0 for a registered item (misconfig)
@@ -179,8 +182,8 @@ contract ForgeArcade {
     // ---------------------------------------------------------------------
     /// @notice Configure (or update) the price of an in-game item.
     /// @param priceUsdc  Price in USDC base units (6 decimals). MUST be > 0.
-    /// @param repeatable If true, the item can be purchased multiple times (paidCount++).
-    ///                   If false, it is a one-time unlock (paid = true).
+    /// @param isRepeatable If true, the item can be purchased multiple times (paidCount++).
+    ///                     If false, it is a one-time unlock (paid = true).
     /// @dev Toggling `repeatable` does NOT reset existing player state: a player who
     ///      already unlocked an item keeps it, and a repeatable item keeps its count.
     ///      See `pay()` for the collision-safe guard that prevents re-grant/re-buy after a toggle.
@@ -188,14 +191,14 @@ contract ForgeArcade {
         string calldata gameId,
         string calldata itemId,
         uint256 priceUsdc,
-        bool repeatable
+        bool isRepeatable
     ) external onlyOwner {
         if (priceUsdc == 0) revert InvalidAmount();
         bytes32 k = _key(gameId, itemId);
         _price[k] = priceUsdc;
-        _repeatable[k] = repeatable;
+        _repeatable[k] = isRepeatable;
         _exists[k] = true;
-        emit PriceSet(gameId, itemId, priceUsdc, repeatable);
+        emit PriceSet(gameId, itemId, priceUsdc, isRepeatable);
     }
 
     /// @notice Remove an item from the price table (price becomes 0 → pay() will reject).
