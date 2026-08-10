@@ -266,9 +266,10 @@ h1,h2,h3,h4{margin:0;font-weight:800;letter-spacing:-.01em;line-height:1.15;}
 @keyframes shimmer{100%{transform:translateX(100%);}}
 
 /* ---------- Page transitions ---------- */
-body.fh-entering{opacity:0;transform:translateY(8px);}
-body{transition:opacity .28s var(--ease),transform .28s var(--ease);}
-body.fh-leaving{opacity:0;transform:translateY(-6px);}
+/* Subtle slide-only fade so there is never an opacity flash on load or navigation. */
+body.fh-entering{opacity:1;transform:translateY(8px);}
+body{transition:transform .28s var(--ease);}
+body.fh-leaving{opacity:0;transform:translateY(-6px);transition:opacity .28s var(--ease),transform .28s var(--ease);}
 
 /* ---------- Page header (shared chrome) ---------- */
 .page-head{margin:8px 0 26px;}

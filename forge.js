@@ -645,9 +645,10 @@ function enablePageTransitions(){
     e.preventDefault();
     fhTransitioning = true;
     document.body.classList.add("fh-leaving");
-    setTimeout(() => { window.location.href = to; }, 260);
+    // Match the CSS transition duration (280ms) before navigating so the fade-out completes smoothly.
+    setTimeout(() => { window.location.href = to; }, 280);
   }, true);
-  // fade-in on arrival
+  // fade-in on arrival — keep it subtle (translate only) so there is no opacity flash
   document.body.classList.add("fh-entering");
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove("fh-entering")));
   // reset guard if navigation was cancelled/blocked or user hits browser Back/Forward
