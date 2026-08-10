@@ -441,7 +441,7 @@ function buildNav(){
   nav.setAttribute("aria-label", "Primary");
   nav.innerHTML = `
     <div class="nav-inner">
-      <a class="fh-brand" href="/index.html"><img class="mark" src="PlayForgeMain_icon.png" alt="" /> Playforge</a>
+      <a class="fh-brand" href="/index.html"><img class="mark" src="/PlayForgeMain_icon.png" alt="" /> Playforge</a>
       <button class="nav-burger" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
       <div class="nav-links" id="fhNavLinks">
         ${FH_PAGES.map(p => `<a href="${fhHref(p.href)}" class="${p.id === page ? "active" : ""}" aria-current="${p.id === page ? "page" : "false"}"><span class="nav-ic" aria-hidden="true">${p.icon}</span> <span class="nav-txt">${p.label}</span></a>`).join("")}
