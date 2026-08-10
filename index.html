@@ -56,8 +56,9 @@
   .brand-name{font-size:24px;font-weight:900;letter-spacing:.3px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;}
 
   /* Hero: two-column — text left, Arcy preview right */
-  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;}
-  .hero-preview{position:relative;}
+  .hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center;max-width:1180px;margin:0 auto;width:100%;}
+  .hero-text{min-width:0;}            /* allow text column to shrink without overflow */
+  .hero-preview{position:relative;min-width:0;}
   .hero-preview a{display:block;text-decoration:none;}
   .hero-preview img,
   .hero-preview video{
@@ -79,9 +80,18 @@
     backdrop-filter:blur(4px);transition:transform .18s var(--ease),box-shadow .18s;
   }
   .hero-preview a:hover .pp-cta{transform:translateY(-2px);box-shadow:0 0 22px rgba(124,92,255,.5);}
+  @media(max-width:1080px){
+    .hero-grid{grid-template-columns:1fr 1fr;gap:34px;}
+    .hero h1{font-size:clamp(32px,4.6vw,54px);}
+  }
   @media(max-width:880px){
-    .hero-grid{grid-template-columns:1fr;gap:28px;}
+    .hero-grid{grid-template-columns:1fr;gap:30px;max-width:620px;}
     .hero-preview{order:2;}
+  }
+  @media(max-width:520px){
+    .hero h1{font-size:32px;max-width:100%;}
+    .hero p.lead{font-size:16px;}
+  }
   }
 
   .games-wrap{margin-top:54px;}
