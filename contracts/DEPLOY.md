@@ -11,8 +11,16 @@ Brand note: product is "ForgeHub", built on Arc Testnet. USDC is a trademark of 
 
 ## ⚠️ BEFORE YOU DEPLOY — verify the USDC address (CRITICAL)
 `usdc` is `immutable`. If you deploy with the wrong USDC address, the contract is
-unusable and CANNOT be fixed — you must redeploy. Verify the Arc Testnet USDC address
-from the **official Arc documentation / ArcScan**, never copy from memory or a guess.
+unusable and CANNOT be fixed — you must redeploy.
+
+**OFFICIAL Arc Testnet USDC ERC-20 address (from https://docs.arc.io/arc/references/contract-addresses#usdc):**
+```
+0x3600000000000000000000000000000000000000
+```
+This is the "optional ERC-20 interface" for the native USDC balance, **6 decimals**.
+The contract and all `forge.js` math use 6 decimals (`parseUnits(n, 6)`), which matches.
+Do NOT use the native gas-token representation (that uses 18 decimals — mixing them
+breaks balance math). The ERC-20 interface at `0x3600...0000` is correct.
 
 ---
 
@@ -53,7 +61,8 @@ from the **official Arc documentation / ArcScan**, never copy from memory or a g
    treasuryAddress (address)   ____________
    ```
    Fill them IN ORDER:
-   - `usdcTokenAddress` = the **verified** Arc Testnet USDC address (6 decimals)
+   - `usdcTokenAddress` = `0x3600000000000000000000000000000000000000`
+     (OFFICIAL Arc Testnet USDC ERC-20, 6 decimals — verified at docs.arc.io)
    - `treasuryAddress` = the wallet that should receive all USDC
      (use your treasury; can be changed later via `setTreasury`)
 3. Click **Deploy**.
