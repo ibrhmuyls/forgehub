@@ -16,7 +16,7 @@ const CHAIN_ID_HEX = "0x4CEF52";
 const RPC_URL = "https://rpc.testnet.arc.network";
 const EXPLORER_URL = "https://testnet.arcscan.app";
 const MEMBERSHIP_FEE = 1000000n;
-const CONTRACT_ADDRESS = "0x7796Ca82c176845f4b89e251B832DbB41752C53C";
+const CONTRACT_ADDRESS = "0x0AAe869a1F1c9CF1350a7C3f60e488f886feC4D2";
 
 const FORGE_ABI = [
   "function register()",
