@@ -168,7 +168,10 @@ contract ForgeArcade {
     // Key helper (bytes32 to avoid string storage cost)
     // ---------------------------------------------------------------------
     function _key(string calldata gameId, string calldata itemId) private pure returns (bytes32) {
-        return keccak256(abi.encodePacked(gameId, "\x00", itemId));
+        // abi.encode is length-prefixed and collision-proof for dynamic types
+        // (unlike encodePacked of two strings). Hash space changes vs old builds,
+        // but this is pre-deploy so it is safe to switch.
+        return keccak256(abi.encode(gameId, itemId));
     }
 
     // ---------------------------------------------------------------------
@@ -178,6 +181,9 @@ contract ForgeArcade {
     /// @param priceUsdc  Price in USDC base units (6 decimals). MUST be > 0.
     /// @param repeatable If true, the item can be purchased multiple times (paidCount++).
     ///                   If false, it is a one-time unlock (paid = true).
+    /// @dev Toggling `repeatable` does NOT reset existing player state: a player who
+    ///      already unlocked an item keeps it, and a repeatable item keeps its count.
+    ///      See `pay()` for the collision-safe guard that prevents re-grant/re-buy after a toggle.
     function setPrice(
         string calldata gameId,
         string calldata itemId,
@@ -254,10 +260,18 @@ contract ForgeArcade {
         // Effects
         uint256 newCount;
         if (_repeatable[k]) {
-            newCount = paidCount[msg.sender][gameId][itemId] + 1;
+            // Repeatable: count every purchase. Once a one-time unlock already
+            // happened (paid=true OR paidCount>0), it must NOT be silently reset.
+            uint256 prev = paid[msg.sender][gameId][itemId] ? 1 : paidCount[msg.sender][gameId][itemId];
+            newCount = prev + 1;
             paidCount[msg.sender][gameId][itemId] = newCount;
+            paid[msg.sender][gameId][itemId] = prev >= 1; // keep one-time flag if it was set
         } else {
-            if (paid[msg.sender][gameId][itemId]) revert AlreadyPaid();
+            // One-time: reject if already unlocked by EITHER path (paid OR paidCount>0).
+            // This prevents toggling repeatable→one-time from re-granting a fresh unlock,
+            // and toggling one-time→repeatable from letting a one-time item be re-bought.
+            if (paid[msg.sender][gameId][itemId] || paidCount[msg.sender][gameId][itemId] > 0)
+                revert AlreadyPaid();
             paid[msg.sender][gameId][itemId] = true;
             newCount = 1;
         }

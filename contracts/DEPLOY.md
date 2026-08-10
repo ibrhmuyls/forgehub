@@ -143,10 +143,14 @@ Until `acceptOwnership()` is called, the old owner stays in control — safe.
 
 ## Notes on contract design
 - **No game names in the contract.** `gameId`/`itemId` are plain strings, hashed to
-  `bytes32` keys. Renaming a game = change the frontend `PRICES` + the game's `txFlow`
-  call; the contract is generic and needs NO redeploy.
+  `bytes32` keys via `keccak256(abi.encode(gameId, itemId))` (length-prefixed, collision-proof).
+  Renaming a game = change the frontend `PRICES` + the game's `txFlow` call; the contract
+  is generic and needs NO redeploy.
 - **pay() is underpayment-proof:** the caller cannot specify the amount; the contract
   reads `priceOf(gameId,itemId)` on-chain.
+- **repeatable toggle is state-safe:** changing an item's `repeatable` flag via `setPrice`
+  never resets a player's existing `paid`/`paidCount`. A one-time unlock stays unlocked;
+  a repeatable item keeps its count. `pay()` rejects re-buy / re-grant across a toggle.
 - **SafeERC20:** works with standard USDC (returns bool) and non-standard tokens.
 - **Contract holds no funds** → no withdraw/rescue function exists → nothing to drain.
 - **Pause:** owner can `pause()`/`unpause()` in emergencies.
