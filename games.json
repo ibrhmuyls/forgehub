@@ -1,5 +1,35 @@
 [
   {
+    "id": "arcy-neon-runner",
+    "title": "Arcy — Neon Runner",
+    "emoji": "🏃",
+    "description": "Outrun the future. Dodge spikes & rockets, chain power-ups across 10 levels.",
+    "path": "games/arcy-neon-runner/index.html",
+    "payments": []
+  },
+  {
+    "id": "star-catcher",
+    "title": "Star Catcher",
+    "emoji": "⭐",
+    "description": "Catch stars, dodge bombs. Score logged on-chain.",
+    "path": "games/star-catcher.html",
+    "payments": [
+      { "itemId": "shield-boost", "label": "Shield Boost", "priceUSDC": 0.1 },
+      { "itemId": "supernova", "label": "Supernova", "priceUSDC": 2.0 }
+    ]
+  },
+  {
+    "id": "tower-archer",
+    "title": "Tower Archer",
+    "emoji": "🏹",
+    "description": "Defend the tower. Spend USDC to upgrade your bow.",
+    "path": "games/tower-archer/index.html",
+    "payments": [
+      { "itemId": "bow-upgrade", "label": "Bow Upgrade", "priceUSDC": 0.01 },
+      { "itemId": "boss-rush", "label": "Boss Rush", "priceUSDC": 0.2 }
+    ]
+  },
+  {
     "id": "forge-clicker",
     "title": "Forge Clicker",
     "emoji": "🔨",
@@ -8,13 +38,5 @@
     "payments": [
       { "itemId": "hammer-v2", "label": "Upgrade Hammer", "priceUSDC": 0.1 }
     ]
-  },
-  {
-    "id": "arcy-neon-runner",
-    "title": "Arcy — Neon Runner",
-    "emoji": "🏃",
-    "description": "Outrun the future. Dodge spikes & rockets, chain power-ups across 10 levels.",
-    "path": "games/arcy-neon-runner/index.html",
-    "payments": []
   }
 ]

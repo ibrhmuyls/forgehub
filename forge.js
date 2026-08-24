@@ -665,7 +665,7 @@ function bootForge(){
   window.addEventListener("unhandledrejection", (e) => {
     const m = friendlyError(e && e.reason ? e.reason : e);
     // Only log non-user-initiated cancellations; never show raw dumps to the user.
-    if (!/cancelled|disconnected/i.test(m)) console.warn("Playforge unhandled:", m);
+    if (!/cancelled|disconnected|user rejected|denied/i.test(m)) console.warn("Playforge unhandled:", m);
     e.preventDefault && e.preventDefault();
   });
   const eth = window.ethereum || window.rabby || window.web3?.currentProvider;
