@@ -40,7 +40,12 @@
       <div style="margin:14px 0 6px"><div style="display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:6px"><span>Level ${level}</span><span>Level ${level+1}</span></div><div class="bar"><i style="width:${Math.min(100,(xp%100))}%"></i></div></div>
       <div class="pt-row"><span class="k">Achievements</span><span class="v">${done} / ${list.length}</span></div>`;
   }
-  render();
+  // Wait for wallet auto-connect, then keep the page in sync with wallet changes.
+  (async () => {
+    try { await ForgeHub.whenReady; } catch (e) {}
+    render();
+    ForgeHub.onWalletChange(render);
+  })();
 </script>
 </body>
 </html>
