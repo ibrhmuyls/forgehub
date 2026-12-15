@@ -181,7 +181,7 @@
     const ov = document.createElement('div');
     ov.id = 'walletSwitchOverlay';
     ov.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(6,10,24,.82);backdrop-filter:blur(6px);text-align:center;color:#e8ecff;padding:24px';
-    ov.innerHTML = '<div style="max-width:360px"><div style="font-size:40px;margin-bottom:10px">🔄</div>' +
+    ov.innerHTML = '<div style="max-width:360px"><div style="margin-bottom:10px"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#7c5cff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></div>' +
       '<h2 style="margin:0 0 8px">Wallet switched</h2>' +
       '<p style="opacity:.75;font-size:14px;line-height:1.5">Your wallet changed to <code style="color:#7c5cff">' + (newAddr ? ForgeHub.shortAddr(newAddr) : 'a different account') + '</code>. ' +
       'Your game is paused to keep your progress safe.</p>' +

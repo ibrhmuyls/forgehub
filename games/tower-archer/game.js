@@ -822,9 +822,6 @@ class TowerArcherGame {
             try { await ForgeHub.connectWallet(); } catch (e) { window.ui.showNotification('Connect a wallet first.'); return false; }
         }
         // Playforge membership is required to play/pay on the platform.
-        const member = await ForgeHub.isRegistered();
-        if (!member) { window.ui.showNotification('Not a Playforge member yet (1 USDC).'); return false; }
-
         const cfg = ARC_CONFIG.upgrades;
         const upgrade = cfg[type];
         if (!upgrade) return false;
@@ -835,7 +832,8 @@ class TowerArcherGame {
             return false;
         }
 
-        const cost = upgrade.cost * (currentLevel + 1);
+        // The contract charges a flat on-chain price per purchase, so show exactly that.
+        const cost = upgrade.cost;
 
         if (this._purchaseLocked) {
             window.ui.showNotification('Wait for the previous transaction to finish.');
@@ -902,7 +900,7 @@ class TowerArcherGame {
                     this.enemies.push(boss);
                     this.bossWarning = 1600;
                     this.triggerFx('boss');
-                    window.ui.showNotification('👑 Boss Rush! A mighty boss appeared (+500 pts)');
+                    window.ui.showNotification('Boss Rush! A mighty boss appeared (+500 pts)');
                 }
             });
             return ok;
@@ -933,7 +931,7 @@ class TowerArcherGame {
                         if (typeof this.spawnParticles === 'function') this.spawnParticles(e.x, e.y, 8);
                     }
                     this.enemies = this.enemies.filter(e => e.sprite === 'boss');
-                    window.ui.showNotification('🏹 Rain of Arrows! ' + killed + ' enemies cleared (+' + (killed * 10) + ' pts)');
+                    window.ui.showNotification('Rain of Arrows! ' + killed + ' enemies cleared (+' + (killed * 10) + ' pts)');
                 }
             });
             return ok;
@@ -952,7 +950,7 @@ class TowerArcherGame {
             if (!btn) return;
             const cfg = ARC_CONFIG.upgrades[type];
             const level = this.upgrades[type] || 0;
-            const cost = cfg.cost * (level + 1);
+            const cost = cfg.cost;
             btn.querySelector('.upgrade-cost').textContent = (level >= cfg.maxLevel ? 'MAX' : cost + ' USDC');
             if (level >= cfg.maxLevel) btn.disabled = true;
         });

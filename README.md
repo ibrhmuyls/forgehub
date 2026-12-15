@@ -59,12 +59,28 @@ Security properties of the contract:
 
 ## Adding a new game
 1. Create `games/your-game.html` that includes `<script src="../forge.js"></script>`.
-2. Call `ForgeHub.pay("your-game", "item-id", "0.1")` for paid unlocks, and
+2. Call `ForgeHub.txFlow({ gameId: "your-game", itemId: "item-id", amountUSDC: "0.1", label: "..." })` for paid unlocks (it handles wallet, membership, approval and receipts), and
    `ForgeHub.hasPaid(addr, "your-game", "item-id")` to check unlock state.
-3. Add the game to the `GAMES` array in `index.html` (or `games.json`).
+3. Add the game to the `GAMES` array in `games.html`, add its items to `PRICES` in `forge.js`, and run `ForgeHub.syncAllPrices()` from the owner wallet so the on-chain price table matches.
 No contract changes needed — the contract is game-agnostic by design.
 
+## Arc Testnet reference
+| | |
+|---|---|
+| Chain ID | `5042002` (`0x4CEF52`) |
+| RPC | `https://rpc.testnet.arc.io` |
+| Explorer | `https://explorer.testnet.arc.io` |
+| USDC (ERC-20, 6 decimals) | `0x3600000000000000000000000000000000000000` |
+| Faucet | https://faucet.circle.com |
+
+On Arc the native gas token is USDC (18 decimals in the native view, 6 in the ERC-20 view). Playforge shows and charges
+everything through the 6-decimal ERC-20 view only; the 18-decimal figure is used just when adding the network to a wallet.
+
 ## Notes
+- Scores, XP and achievements are cached in the player's browser (`localStorage`). Only membership and in-game
+  payments are on-chain, so the leaderboard shows this device's runs, not a global ranking.
+- Items bought once (`repeatable: false`) cannot be bought again. Consumables such as Star Catcher boosts need
+  `repeatable: true` set by the owner via `setPrice`.
 - Membership fee is changeable by the owner via `setMembershipFee` (the platform may reprice).
 - A credit system (buy 100 credits for 10 USDC) was intentionally left out of the MVP to keep
   it serverless and simple; it can be added later as an on-chain `credits` mapping if desired.

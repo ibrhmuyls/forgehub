@@ -9,7 +9,7 @@
   <style id="fh-anti-fouc">
     html,body{margin:0;background:#070b14;color:#eaf0ff;}
     a{color:inherit;text-decoration:none;}
-    body{font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;}
+    body{font-family:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;}
   </style>
   <style>
     .games-hero{padding:34px 0 8px;}
@@ -50,10 +50,11 @@
   </style>
 </head>
 <body>
-<main class="fh-main">
+<a class="skip-link" href="#main">Skip to content</a>
+<main class="fh-main" id="main">
   <section class="games-hero">
     <h1>Games</h1>
-    <p>One wallet, every game. Pick a title, connect, and your plays, upgrades and membership live permanently on Arc Testnet. All payments are real testnet USDC — verified on the explorer.</p>
+    <p>One wallet, every game. Pick a title and connect. Your membership and upgrades live permanently on Arc Testnet. All payments are real testnet USDC, verified on the explorer.</p>
     <div class="filters" id="filters">
       <button class="chip active" data-filter="all">All</button>
       <button class="chip" data-filter="Easy">Easy</button>
@@ -72,7 +73,7 @@
 <script>
   const GAMES = [
     { id:"arcy-neon-runner", title:"Arcy — Neon Runner", cover:"games/arcy-neon-runner/neon-image.png", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13" cy="4" r="2"/><path d="M11 9l3 2-1 4 3 3"/><path d="M11 9l-3 1-2 4"/><path d="M13 21l3-3"/></svg>', desc:"Outrun the future. Dodge spikes & rockets, chain power-ups across 10 levels.", path:"games/arcy-neon-runner/index.html", price:"Free · play now", diff:"Medium", players:"1", reward:"Magnet · Shield · Speed · Phantom" },
-    { id:"star-catcher", title:"Star Catcher", cover:"games/arcy-neon-runner/star-image.png", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.5L20 9l-4.5 3.2L17 18l-5-3-5 3 1.5-5.8L4 9l5.8-.5z" fill="currentColor" stroke="none"/></svg>', desc:"Catch stars, dodge bombs. Score logged on-chain.", path:"games/star-catcher.html", price:"0.1–2 USDC", diff:"Hard", players:"1", reward:"Shield Boost · Supernova" },
+    { id:"star-catcher", title:"Star Catcher", cover:"games/arcy-neon-runner/star-image.png", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.5L20 9l-4.5 3.2L17 18l-5-3-5 3 1.5-5.8L4 9l5.8-.5z" fill="currentColor" stroke="none"/></svg>', desc:"Catch stars, dodge bombs. Power up with USDC boosts.", path:"games/star-catcher.html", price:"0.1–2 USDC", diff:"Hard", players:"1", reward:"Shield Boost · Supernova" },
     { id:"tower-archer", title:"Tower Archer", cover:"games/arcy-neon-runner/tower-image.png", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19L17 7"/><path d="M14 5h4v4"/><path d="M5 19l3-1"/><path d="M16 8a3 3 0 1 0-3 3"/></svg>', desc:"Defend the tower. Spend USDC to upgrade your bow.", path:"games/tower-archer/index.html", price:"0.01–0.2 USDC", diff:"Medium", players:"1", reward:"Boss Rush · Rain of Arrows" },
     { id:"forge-clicker", title:"Forge Clicker", cover:"games/arcy-neon-runner/forge-image.png", icon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-2 4H6L4 8z"/><path d="M6 12h12l-1 3H7L6 12z"/><path d="M10 15v4M14 15v4"/></svg>', desc:"Click the anvil, forge power, upgrade your hammer.", path:"games/forge-clicker.html", price:"0.1 USDC / upgrade", diff:"Easy", players:"1", reward:"Power Gems" }
   ];
@@ -88,13 +89,13 @@
         <div class="art">
           ${g.cover ? `<img class="cover" src="${encodeURI(g.cover)}" alt="${g.title}" loading="lazy" onerror="this.style.display='none'">` : `<span class="game-ic">${g.icon}</span>`}
           <span class="diff">${g.diff}</span>
-          <span class="status">● Live</span>
+          <span class="status">Live</span>
         </div>
         <div class="body">
           <h3><span class="game-ic sm">${g.icon}</span> ${g.title}</h3>
           <div class="desc">${g.desc}</div>
-          <div class="meta"><span><b>${g.players}</b> playing</span><span><b>${g.reward}</b></span></div>
-          <div class="foot"><span class="price">${g.price}</span><a class="btn primary sm play" href="${g.path}">Play →</a></div>
+          <div class="meta"><span><b>${g.players}</b> player</span><span><b>${g.reward}</b></span></div>
+          <div class="foot"><span class="price">${g.price}</span><span class="btn primary sm play">Play →</span></div>
         </div>`;
       grid.appendChild(a);
     });

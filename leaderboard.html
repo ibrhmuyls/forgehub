@@ -7,11 +7,12 @@
 <link rel="stylesheet" id="forge-ui-css" href="forge-ui.css" />
 </head>
 <body>
-<main class="fh-main">
+<a class="skip-link" href="#main">Skip to content</a>
+<main class="fh-main" id="main">
   <section class="fh-section">
     <div class="page-head">
       <h1>Leaderboard</h1>
-      <div class="sub">Competitive weekly boards — resets every Monday. Recorded on-chain.</div>
+      <div class="sub">Your best runs on this device. Weekly boards reset every Monday (UTC). Payments and membership are on-chain; scores are stored in your browser.</div>
     </div>
     <div class="panel" style="margin-bottom:18px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
       <div>
@@ -52,20 +53,21 @@
 <script>
   const NAMES = {
     "star-catcher":"Star Catcher", "forge-clicker":"Forge Clicker",
-    "arcy-neon-runner":"Arcy — Neon Runner"
+    "tower-archer":"Tower Archer", "arcy-neon-runner":"Arcy — Neon Runner"
   };
   const PLAY_LINK = {
-    "star-catcher":"games/star-catcher.html", "forge-clicker":"games/forge-clicker.html",
+    "star-catcher":"games/star-catcher.html", "forge-clicker":"games/forge-clicker.html", "tower-archer":"games/tower-archer/index.html",
     "arcy-neon-runner":"games/arcy-neon-runner/index.html"
   };
   let MODE = "weekly";
   function setMode(m){ MODE = m; document.getElementById("tabWeekly").classList.toggle("active", m==="weekly"); document.getElementById("tabAll").classList.toggle("active", m==="all"); renderAll(); }
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   function row(i, name, score, sub){
     return `<div class="list-row">
       <div class="rank-badge ${i===0?'gold':''}">${i+1}</div>
       <div class="avatar"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div>
-      <div style="flex:1"><div style="font-weight:700">${name}</div><div style="font-size:12px;color:var(--mut)">${sub||""}</div></div>
-      <div style="font-weight:800;font-size:18px" class="grad-text">${score}</div>
+      <div style="flex:1"><div style="font-weight:700">${esc(name)}</div><div style="font-size:12px;color:var(--mut)">${esc(sub||"")}</div></div>
+      <div style="font-weight:800;font-size:18px;font-variant-numeric:tabular-nums" class="grad-text">${esc(score)}</div>
     </div>`;
   }
   function scoresFor(gameId){
@@ -81,7 +83,7 @@
       el.innerHTML = '<div class="empty"><div class="em"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4zM7 4H5v2a2 2 0 0 0 2 2M17 4h2v2a2 2 0 0 1-2 2"/></svg></div>No scores this '+(MODE==="weekly"?"week":"period")+'.<br><br><a class="btn primary sm" href="'+link+'" style="margin-top:6px">Play '+label+' →</a></div>';
       return;
     }
-    el.innerHTML = scores.map((s,i)=>row(i, s.name||"Player", s.score, (s.meta&&s.meta.stage?("Stage "+s.meta.stage):"recorded on-chain"))).join("");
+    el.innerHTML = scores.map((s,i)=>row(i, s.name||"Player", s.score, (s.meta&&s.meta.stage?("Stage "+s.meta.stage):"This device"))).join("");
   }
   function renderOverall(){
     const el = document.getElementById("lb-overall");

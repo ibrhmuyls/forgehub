@@ -32,7 +32,9 @@
   --shadow-glow:0 12px 40px rgba(124,92,255,.30);
   --r-lg:20px; --r-md:14px; --r-sm:10px;
   --ease:cubic-bezier(.22,.61,.36,1);
-  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --font:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-display:'Space Grotesk','DM Sans',system-ui,sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
 }
 
 *{box-sizing:border-box;}
@@ -64,7 +66,9 @@ button{font-family:inherit;cursor:pointer;}
 :focus-visible{outline:2px solid var(--acc2);outline-offset:2px;border-radius:8px;}
 
 /* ---------- Typography scale ---------- */
-h1,h2,h3,h4{margin:0;font-weight:800;letter-spacing:-.01em;line-height:1.15;}
+h1,h2,h3,h4{margin:0;font-family:var(--font-display);font-weight:700;letter-spacing:-.02em;line-height:1.12;text-wrap:balance;}
+p{text-wrap:pretty;}
+.tnum,.addr,.bal,.price,.stat-tile .value{font-variant-numeric:tabular-nums;}
 .t-eyebrow{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--mut2);font-weight:700;}
 .grad-text{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent;}
 
@@ -256,7 +260,10 @@ h1,h2,h3,h4{margin:0;font-weight:800;letter-spacing:-.01em;line-height:1.15;}
 .toast.ok::before{background:var(--ok);}
 .toast.err::before{background:var(--err);}
 .toast.warn::before{background:var(--warn);}
-.toast .ic{font-size:16px;line-height:1.4;}
+.toast .ic{display:grid;place-items:center;color:var(--acc2);flex:none;margin-top:1px;}
+.toast.ok .ic{color:var(--ok);}
+.toast.err .ic{color:var(--err);}
+.toast.warn .ic{color:var(--warn);}
 .toast .tx{margin-top:6px;font-family:ui-monospace,monospace;font-size:12px;color:var(--acc2);}
 .toast .tx a{color:var(--acc2);}
 
@@ -344,6 +351,8 @@ body.fh-leaving{opacity:0;transform:translateY(-6px);transition:opacity .28s var
   .game-grid{grid-template-columns:1fr;}
   .stat-tiles{grid-template-columns:repeat(2,1fr);}
 
+}
+
 /* ---------- Feedback / contact (home footer) ---------- */
 .feedback-box{
   max-width:760px;margin:8px auto 0;padding:28px 30px;border:1px solid var(--line);
@@ -374,3 +383,22 @@ body.fh-leaving{opacity:0;transform:translateY(-6px);transition:opacity .28s var
 .pt-row .k{color:var(--mut);font-size:13px;}
 .pt-row .v{font-weight:800;font-size:15px;}
 .pt-row .v.ok{color:var(--ok);}
+
+
+/* ---------- Wallet balance + member pill (nav) ---------- */
+.fh-bal{font-size:12.5px;font-weight:700;color:var(--txt);padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);font-variant-numeric:tabular-nums;}
+.fh-member-pill.is-member{color:var(--ok);border-color:rgba(52,211,153,.4);background:rgba(52,211,153,.10);}
+.fh-member-pill:not(.is-member){color:var(--mut);border-color:var(--line);background:var(--panel2);}
+@media(max-width:620px){.fh-bal{display:none;}}
+
+/* ---------- Touch targets & accessibility ---------- */
+.btn,.chip,.nav-links a,.fh-wmenu .mi{min-height:44px;}
+.btn.sm{min-height:40px;}
+.fh-back{min-height:44px;}
+.nav-burger{min-width:44px;min-height:44px;}
+.btn:focus-visible,.chip:focus-visible,.game-card:focus-visible{outline:2px solid var(--acc2);outline-offset:3px;}
+@media(max-width:860px){.fh-wmenu{right:12px;left:12px;width:auto;}}
+
+/* ---------- Skip link ---------- */
+.skip-link{position:absolute;left:-9999px;top:8px;z-index:10000;background:var(--panel);color:var(--txt);padding:10px 14px;border-radius:10px;border:1px solid var(--acc2);}
+.skip-link:focus{left:12px;}

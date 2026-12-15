@@ -7,12 +7,13 @@
 <link rel="stylesheet" id="forge-ui-css" href="forge-ui.css" />
 </head>
 <body>
-<main class="fh-main">
+<a class="skip-link" href="#main">Skip to content</a>
+<main class="fh-main" id="main">
   <section class="fh-section">
     <div class="page-head-row">
       <div class="page-head">
         <h1><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-right:8px"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg>Player Profile</h1>
-        <div class="sub">Your on-chain gaming identity across every Playforge game.</div>
+        <div class="sub">Your gaming identity across every Playforge game.</div>
       </div>
       <a class="btn ghost sm" href="settings.html"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Settings</a>
     </div>
@@ -81,7 +82,7 @@
               '<div style="margin-top:6px"><span class="pill acc">Arc Testnet</span></div>' +
             '</div>' +
           '</div>' +
-          '<div style="margin-top:14px"><a class="btn ghost sm" href="' + ForgeHub.EXPLORER_URL + '/address/' + ForgeHub.address + '" target="_blank" rel="noopener">View on ArcScan ↗</a></div>';
+          '<div style="margin-top:14px"><a class="btn ghost sm" href="' + ForgeHub.EXPLORER_URL + '/address/' + ForgeHub.address + '" target="_blank" rel="noopener">View on Arc Explorer ↗</a></div>';
       } else {
         idCard.innerHTML =
           '<div class="empty"><div class="em"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.5"/><path d="M5 20a7 7 0 0 1 14 0"/></svg></div>Connect your wallet to view your full profile.<br><br><button class="btn primary" id="pConnect"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>Connect Wallet</button></div>';
@@ -131,7 +132,7 @@
     const owned = (stats.txs||[]).filter(t=>t.amountUSDC>0).map(t => t.itemId + ' <span style="color:var(--mut2)">· ' + t.gameId + '</span>');
     const uniq = Array.from(new Set(owned));
     document.getElementById("upgradesBox").innerHTML = uniq.length
-      ? uniq.map(u => '<div class="pt-row"><span class="k">' + u + '</span><span class="v ok">owned ✓</span></div>').join("")
+      ? uniq.map(u => '<div class="pt-row"><span class="k">' + u + '</span><span class="v ok">owned</span></div>').join("")
       : '<div class="pt-empty">No upgrades purchased yet.</div>';
 
     // Highest scores
@@ -143,7 +144,7 @@
 
     // TX history
     const txRows = (stats.txs||[]).slice(0,12).map(t => {
-      const link = t.txHash ? '<a class="btn ghost sm" style="margin-left:auto" href="' + ForgeHub.EXPLORER_URL + '/tx/' + t.txHash + '" target="_blank" rel="noopener">↗</a>' : "";
+      const link = t.txHash ? '<a class="btn ghost sm" style="margin-left:auto" href="' + ForgeHub.EXPLORER_URL + '/tx/' + t.txHash + '" target="_blank" rel="noopener noreferrer" aria-label="View transaction on Arc Explorer">↗</a>' : "";
       return '<div class="pt-row"><span class="k">' + t.itemId + ' · ' + t.gameId + '</span><span class="v">' + t.amountUSDC + ' USDC</span>' + link + '</div>';
     }).join("");
     document.getElementById("txBox").innerHTML = (stats.txs||[]).length ? txRows : '<div class="pt-empty">No transactions yet.</div>';
@@ -164,8 +165,6 @@
     render();
   })();
   // re-render after wallet connect (nav auto-renders)
-  const _r = ForgeHub.renderNav;
-  ForgeHub.renderNav = function(){ _r(); render(); };
   // re-render on any wallet switch / disconnect / connect
   ForgeHub.onWalletChange(() => render());
 </script>
