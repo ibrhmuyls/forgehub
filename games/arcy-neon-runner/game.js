@@ -1305,23 +1305,33 @@ function drawParticles() {
   ctx.globalAlpha = 1;
   ctx.shadowBlur = 0;}
 
-function loop() {
+// Game logic is frame-counted (timers, speeds are "per frame at 60fps"). Run it on a fixed
+// 60Hz timestep so 120/144Hz displays do not play the game at 2x speed.
+const STEP_MS = 1000 / 60;
+let lastFrameTime = 0;
+let stepAcc = 0;
+
+function loop(now) {
+  const t = typeof now === 'number' ? now : performance.now();
+  if (!lastFrameTime) lastFrameTime = t;
+  stepAcc += Math.min(t - lastFrameTime, 100);   // cap after tab switches
+  lastFrameTime = t;
+
   ctx.clearRect(0, 0, W, H);
 
-  if (!levelComplete) {
-    update();
-    drawBackground();
-    drawItems();
-    drawObstacles();
-    drawCharacter();
-    drawParticles();
-  } else {
-    drawBackground();
-    drawItems();
-    drawObstacles();
-    drawCharacter();
-    drawParticles();
+  let steps = 0;
+  while (stepAcc >= STEP_MS && steps < 4) {
+    if (!levelComplete) update();
+    stepAcc -= STEP_MS;
+    steps++;
   }
+  if (steps === 4) stepAcc = 0;
+
+  drawBackground();
+  drawItems();
+  drawObstacles();
+  drawCharacter();
+  drawParticles();
 
   drawHUD();
 

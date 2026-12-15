@@ -408,8 +408,10 @@
     if (supernova > 0) { ctx.fillStyle = "#ff8ad8"; ctx.fillText("💥 " + supernova.toFixed(1) + "s", px, py); }
   }
 
+  let txPaused = false;
   function loop(now) {
     if (state !== STATE.PLAY) return;
+    if (txPaused) { lastTime = now; requestAnimationFrame(loop); return; }
     let dt = (now - lastTime) / 1000; lastTime = now; if (dt > 0.05) dt = 0.05;
     update(dt); draw(); requestAnimationFrame(loop);
   }
@@ -418,12 +420,15 @@
     ensureAudio(); reset(); state = STATE.PLAY;
     startScreen.classList.add("hidden"); gameOverScreen.classList.add("hidden"); muteBtn.classList.add("show");
     ingameStore.style.display = "flex";
-    if (window.__shieldBoost) { shield = 8; window.__shieldBoost = false; }
+    // Apply purchased boosts AFTER reset() so they are not wiped.
+    if (window.__shieldBoost) { shield = 999; window.__shieldBoost = false; }      // lasts until it blocks one hit
+    if (window.__supernovaCharged) { supernova = 0.1; window.__supernovaCharged = false; }
     lastTime = performance.now(); requestAnimationFrame(loop);
   }
 
   // Supernova: clears all bombs on screen + grants 3s shield, costs 2 USDC.
   async function buySupernova(btn) {
+    txPaused = true;
     try {
       if (typeof ForgeHub === "undefined") { alert("Wallet not loaded."); return; }
       const ok = await ForgeHub.txFlow({
@@ -433,8 +438,9 @@
           else { window.__supernovaCharged = true; ForgeHub.notify("Supernova loaded! Active when the game starts.", "success"); }
         }
       });
-      if (ok && btn) { const orig = btn.innerHTML; btn.innerHTML = "✅ Supernova ready"; btn.disabled = true; setTimeout(() => { btn.disabled = false; btn.innerHTML = orig; }, 1600); }
-    } catch (e) { ForgeHub.notify("Payment failed: " + (e.message || e).slice(0, 60), "error"); }
+      if (ok && btn) { const orig = btn.innerHTML; btn.innerHTML = "Supernova ready"; btn.disabled = true; setTimeout(() => { btn.disabled = false; btn.innerHTML = orig; }, 1600); }
+    } catch (e) { ForgeHub.notify(ForgeHub.friendlyError(e), "error"); }
+    finally { txPaused = false; lastTime = performance.now(); }
   }
   function triggerSupernova() {
     items = items.filter(i => !i.bomb);
@@ -444,17 +450,19 @@
   }
 
   async function buyShieldBoost(btn) {
+    txPaused = true;
     try {
       if (typeof ForgeHub === "undefined") { alert("Wallet not loaded."); return; }
       const ok = await ForgeHub.txFlow({
         gameId: "star-catcher", itemId: "shield-boost", amountUSDC: "0.1", label: "Shield Boost — 0.1 USDC",
         onConfirmed: () => {
-          if (state === STATE.PLAY) { shield = 8; ForgeHub.notify("Shield active — 1 free hit!", "success"); }
+          if (state === STATE.PLAY) { shield = 999; ForgeHub.notify("Shield active: blocks 1 hit.", "success"); }
           else { window.__shieldBoost = true; ForgeHub.notify("Shield Boost ready! Active when the game starts.", "success"); }
         }
       });
-      if (ok && btn) { const orig = btn.innerHTML; btn.innerHTML = "✅ Shield ready"; btn.disabled = true; setTimeout(() => { btn.disabled = false; btn.innerHTML = orig; }, 1600); }
-    } catch (e) { ForgeHub.notify("Payment failed: " + (e.message || e).slice(0, 60), "error"); }
+      if (ok && btn) { const orig = btn.innerHTML; btn.innerHTML = "Shield ready"; btn.disabled = true; setTimeout(() => { btn.disabled = false; btn.innerHTML = orig; }, 1600); }
+    } catch (e) { ForgeHub.notify(ForgeHub.friendlyError(e), "error"); }
+    finally { txPaused = false; lastTime = performance.now(); }
   }
 
   // --- Local leaderboard (top 5) + on-chain record of best ---
@@ -488,14 +496,8 @@
     ingameStore.style.display = "none";
   }
 
-  startBtn.addEventListener("click", () => {
-    if (window.__supernovaCharged) { supernova = 0.1; window.__supernovaCharged = false; }
-    startGame();
-  });
-  retryBtn.addEventListener("click", () => {
-    if (window.__supernovaCharged) { supernova = 0.1; window.__supernovaCharged = false; }
-    startGame();
-  });
+  startBtn.addEventListener("click", startGame);
+  retryBtn.addEventListener("click", startGame);
   document.getElementById("shieldBoostBtn").addEventListener("click", (e) => buyShieldBoost(e.currentTarget));
   document.getElementById("superBtn").addEventListener("click", (e) => buySupernova(e.currentTarget));
 
