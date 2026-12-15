@@ -7,7 +7,8 @@
 <link rel="stylesheet" id="forge-ui-css" href="forge-ui.css" />
 </head>
 <body>
-<main class="fh-main">
+<a class="skip-link" href="#main">Skip to content</a>
+<main class="fh-main" id="main">
   <section class="fh-section">
     <div class="page-head">
       <h1><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;margin-right:8px"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>Settings</h1>
@@ -18,10 +19,10 @@
         <h3><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>Network</h3>
         <div class="pt-row"><span class="k">Chain</span><span class="v">Arc Testnet</span></div>
         <div class="pt-row"><span class="k">Chain ID</span><span class="v" style="font-family:ui-monospace,monospace">5042002</span></div>
-        <div class="pt-row"><span class="k">RPC</span><span class="v">rpc.testnet.arc.network</span></div>
+        <div class="pt-row"><span class="k">RPC</span><span class="v" style="font-family:ui-monospace,monospace">rpc.testnet.arc.io</span></div>
         <div class="pt-row"><span class="k">USDC</span><span class="v" style="font-family:ui-monospace,monospace">0x3600…0000</span></div>
-        <div class="pt-row"><span class="k">Contract</span><span class="v" style="font-family:ui-monospace,monospace">0x7796…C53C</span></div>
-        <a class="btn ghost sm" style="margin-top:12px" href="https://testnet.arcscan.app/address/0x7796Ca82c176845f4b89e251B832DbB41752C53C" target="_blank" rel="noopener">View contract ↗</a>
+        <div class="pt-row"><span class="k">Contract</span><span class="v" style="font-family:ui-monospace,monospace" id="ctAddr">—</span></div>
+        <a class="btn ghost sm" id="ctLink" style="margin-top:12px" href="https://explorer.testnet.arc.io" target="_blank" rel="noopener noreferrer">View contract ↗</a>
       </div>
       <div class="panel">
         <h3><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;margin-right:6px"><path d="M3 7l9-4 9 4-9 4-9-4zM3 7v6l9 4 9-4V7M7 9.5V14"/></svg>Wallet</h3>
@@ -50,16 +51,20 @@
       <div class="pt-row"><span class="k">Balance</span><span class="v cy">${window.__fhBalCache||"—"} USDC</span></div>
       <div style="margin-top:12px;display:flex;gap:10px">
         <button class="btn ghost sm" id="switchBtn"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>Switch</button>
-        <button class="btn danger sm" id="discBtn">⏏ Disconnect</button>
+        <button class="btn danger sm" id="discBtn">Disconnect</button>
       </div>`;
     document.getElementById("switchBtn").addEventListener("click", async ()=>{ try{await window.ethereum.request({method:"eth_requestAccounts"});}catch(e){} });
     document.getElementById("discBtn").addEventListener("click", ()=>{
-      localStorage.removeItem("forgehub.ledger.v1"); localStorage.removeItem("forgehub.profile.v1");
-      ForgeHub.notify("Local data cleared. (On-chain records remain.)","info");
-      setTimeout(()=>location.reload(), 600);
+      ForgeHub.disconnectWallet();
+      ForgeHub.notify("Wallet disconnected.","info");
+      ForgeHub.renderNav(); ForgeHub.emitWalletChange();
     });
   }
+  const CT = ForgeHub.CONTRACT_ADDRESS;
+  document.getElementById("ctAddr").textContent = CT.slice(0,6) + "…" + CT.slice(-4);
+  document.getElementById("ctLink").href = ForgeHub.EXPLORER_URL + "/address/" + CT;
   renderWallet();
+  ForgeHub.onWalletChange(renderWallet);
   document.getElementById("resetBtn").addEventListener("click", ()=>{
     if (!confirm("Clear local profile, scores and history on this device? On-chain records stay permanent.")) return;
     localStorage.removeItem("forgehub.ledger.v1"); localStorage.removeItem("forgehub.profile.v1"); localStorage.removeItem("forgehub.scores.v1");

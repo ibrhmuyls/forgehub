@@ -8,7 +8,7 @@
 <style>
   :root { --bg:#0b0f1a; --panel:#131a2b; --line:#243049; --txt:#e2e8f0; --mut:#94a3b8; --acc:#7c5cff; --acc2:#3ddc97; --acc3:#b18cff; }
   * { box-sizing:border-box; }
-  body { margin:0; font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--txt); }
+  body { margin:0; font:15px/1.5 var(--font); background:var(--bg); color:var(--txt); }
   .fh-main { max-width:780px; margin:0 auto; padding:30px 22px 60px; text-align:center; }
   button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--panel); color:var(--txt); padding:11px 18px; border-radius:11px; font-weight:600; transition:.15s; }
   button.primary { background:linear-gradient(135deg,#7c5cff,#a06bff); color:#08110a; border-color:transparent; box-shadow:0 6px 22px rgba(124,92,255,.3); }
@@ -53,7 +53,7 @@
   <div id="play" hidden>
     <div class="muted">Total power forged</div>
     <div class="stat" id="power">0</div>
-    <div class="anvil" id="anvil" title="Click to forge!"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-2 4H6L4 8z"/><path d="M6 12h12l-1 3H7L6 12z"/><path d="M10 15v4M14 15v4"/></svg></div>
+    <div class="anvil" id="anvil" role="button" tabindex="0" aria-label="Forge: click or press Enter" title="Click to forge!"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l-2 4H6L4 8z"/><path d="M6 12h12l-1 3H7L6 12z"/><path d="M10 15v4M14 15v4"/></svg></div>
     <div class="muted">Per click: <span id="perClick">1</span> <span id="critNote" class="muted"></span></div>
 
     <!-- ORDER / OBJECTIVE (stage-scoped, resets each stage for internal balance) -->
@@ -122,8 +122,8 @@
     }
     // Game loads for everyone. Membership-gated purchases route through txFlow,
     // which prompts for wallet connect + register only when the player buys.
-    if (!ForgeHub.address || !(await ForgeHub.playAllowed("forge-clicker"))) {
-      ForgeHub.notify("Connect a wallet to forge with USDC — free play works without it.", "info");
+    if (!ForgeHub.address) {
+      ForgeHub.notify("Connect a wallet to buy upgrades with USDC. Free play works without it.", "info");
     }
 
     // ─── Wallet switch guard ───
@@ -137,7 +137,7 @@
           const ov = document.createElement('div');
           ov.id = 'walletSwitchOverlay';
           ov.style.cssText = 'position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(7,12,20,.82);backdrop-filter:blur(6px);text-align:center;color:#e8ecff;padding:24px';
-          ov.innerHTML = '<div style="max-width:360px"><div style="font-size:40px;margin-bottom:10px">🔄</div>' +
+          ov.innerHTML = '<div style="max-width:360px"><div style="margin-bottom:10px"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#7c5cff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg></div>' +
             '<h2 style="margin:0 0 8px">Wallet switched</h2>' +
             '<p style="opacity:.75;font-size:14px;line-height:1.5">Your wallet changed to <code style="color:#7c5cff">' + (newAddr ? ForgeHub.shortAddr(newAddr) : 'a different account') + '</code>. ' +
             'Your game is paused to keep your progress safe.</p>' +
@@ -154,10 +154,14 @@
     }
     $("play").hidden = false;
 
-    for (const id of Object.keys(owned)) {
-      owned[id] = await ForgeHub.hasPaid(ForgeHub.address, GAME_ID, id);
+    async function refreshOwned() {
+      for (const id of Object.keys(owned)) {
+        owned[id] = ForgeHub.address ? await ForgeHub.hasPaid(ForgeHub.address, GAME_ID, id) : false;
+      }
+      applyUpgrades();
     }
-    applyUpgrades();
+    await refreshOwned();
+    if (ForgeHub.onWalletChange) ForgeHub.onWalletChange(() => { refreshOwned(); });
 
     try { const s = localStorage.getItem("forge-clicker-power"); if (s) power = parseInt(s,10)||0; $("power").textContent = power; } catch {}
     startStage(1);
@@ -169,11 +173,11 @@
     crit = owned["crit-forge"];
     auto = owned["auto-forge"];
     $("perClick").textContent = perClick;
-    $("critNote").textContent = crit ? " · 🔥 Crit ×10 (" + Math.round(CRIT_CHANCE*100) + "%)" : "";
+    $("critNote").textContent = crit ? " · Crit ×10 (" + Math.round(CRIT_CHANCE*100) + "%)" : "";
     for (const id of Object.keys(UPGRADES)) {
       const b = $(UPGRADES[id].btn);
       b.disabled = owned[id];
-      b.textContent = owned[id] ? "Owned ✓" : UPGRADES[id].cost + " USDC";
+      b.textContent = owned[id] ? "Owned" : UPGRADES[id].cost + " USDC";
     }
   }
   function showGate(html){ $("gate").hidden=false; $("gate").innerHTML=html; }
@@ -249,7 +253,7 @@
     el.style.left = x + "px"; el.style.top = y + "px";
     document.body.appendChild(el); setTimeout(() => el.remove(), 800);
   }
-  $("anvil").onclick = (ev) => {
+  const forgeHit = (ev) => {
     let gain = perClick;
     let critHit = false;
     if (crit && Math.random() < CRIT_CHANCE) { gain *= CRIT_MULT; critHit = true; }
@@ -260,14 +264,24 @@
     addPower(gain);
     const tag = $("comboTag");
     if (combo >= 3) { tag.textContent = "COMBO x" + combo; tag.classList.add("show"); }
-    popText((critHit ? "🔥×10 " : "") + "+" + gain, ev.clientX - 10, ev.clientY - 20);
+    const r = $("anvil").getBoundingClientRect();
+    const px = ev && ev.clientX ? ev.clientX : r.left + r.width / 2;
+    const py = ev && ev.clientY ? ev.clientY : r.top + r.height / 2;
+    popText((critHit ? "CRIT ×10 " : "") + "+" + gain, px - 10, py - 20);
   };
+  $("anvil").addEventListener("click", forgeHit);
+  $("anvil").addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); forgeHit(); } });
 
   setInterval(() => {
     if (comboTimer > 0) { comboTimer -= 200; if (comboTimer <= 0) { combo = 0; $("comboTag").classList.remove("show"); } }
   }, 200);
 
-  function savePower(){ try { localStorage.setItem("forge-clicker-power", String(Math.floor(power))); } catch {} }
+  // Throttled: auto-forge adds power every frame, so write at most twice a second.
+  let _saveT = 0;
+  function savePower(){
+    if (_saveT) return;
+    _saveT = setTimeout(() => { _saveT = 0; try { localStorage.setItem("forge-clicker-power", String(Math.floor(power))); } catch {} }, 500);
+  }
 
   // ---- Upgrades ----
   for (const id of Object.keys(UPGRADES)) {
@@ -279,7 +293,7 @@
     btn.disabled = true;
     const ok = await ForgeHub.txFlow({
       gameId: GAME_ID, itemId, amountUSDC: cfg.cost, label: "Forge upgrade — " + cfg.cost + " USDC",
-      onConfirmed: () => { owned[itemId] = true; applyUpgrades(); ForgeHub.recordScore(GAME_ID, stage); ForgeHub.notify(cfg.label + " unlocked!", "success"); }
+      onConfirmed: () => { owned[itemId] = true; applyUpgrades(); ForgeHub.notify(cfg.label + " unlocked.", "success"); }
     });
     if (!ok) btn.disabled = owned[itemId];
   }

@@ -40,10 +40,10 @@ class GameUI {
         if (!el) return;
         if (typeof ForgeHub === 'undefined' || !ForgeHub.isConnected()) {
             el.className = 'member-status warn';
-            el.textContent = '🔌 Connect a wallet to save scores on-chain';
+            el.textContent = 'Connect a wallet to buy upgrades with USDC';
         } else {
             el.className = 'member-status ok';
-            el.textContent = '✓ Connected as ' + ForgeHub.shortAddr(ForgeHub.address);
+            el.textContent = 'Connected as ' + ForgeHub.shortAddr(ForgeHub.address);
         }
     }
 

@@ -10,11 +10,11 @@ window.ARC_CONFIG = {
     nativeCurrency: {
         name: 'USDC',
         symbol: 'USDC',
-        decimals: 6,
+        decimals: 18,   // Arc native gas token (USDC) uses 18 decimals; the ERC-20 view at `address` uses 6
         address: ENV.usdcAddress || '0x3600000000000000000000000000000000000000'
     },
-    rpcUrls: ENV.rpcUrls ? (Array.isArray(ENV.rpcUrls) ? ENV.rpcUrls : [ENV.rpcUrls]) : ['https://rpc.testnet.arc.network'],
-    blockExplorerUrls: ENV.blockExplorerUrls ? (Array.isArray(ENV.blockExplorerUrls) ? ENV.blockExplorerUrls : [ENV.blockExplorerUrls]) : ['https://testnet.arcscan.app'],
+    rpcUrls: ENV.rpcUrls ? (Array.isArray(ENV.rpcUrls) ? ENV.rpcUrls : [ENV.rpcUrls]) : ['https://rpc.testnet.arc.io'],
+    blockExplorerUrls: ENV.blockExplorerUrls ? (Array.isArray(ENV.blockExplorerUrls) ? ENV.blockExplorerUrls : [ENV.blockExplorerUrls]) : ['https://explorer.testnet.arc.io'],
     contracts: {
         usdc: ENV.usdcAddress || '0x3600000000000000000000000000000000000000',
         treasury: ENV.gameContractAddress || '0x5e64560d62AaE298381B19d39c1B48b759A278Fd',
